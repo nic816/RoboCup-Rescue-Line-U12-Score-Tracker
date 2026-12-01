@@ -1,1360 +1,385 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RCJ Entry U12 Score Counter</title>
-    <style>
-        :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --primary: #38bdf8;
-            --primary-hover: #0284c7;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border-color: #334155;
-            --input-bg: #0f172a;
-        }
+    <link rel="stylesheet" href="styles.css" />
+  </head>
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            margin: 0;
-            padding: 20px;
-        }
+  <body>
+    <div class="container">
+      <!-- Sticky live score — always visible while scrolling during a run. -->
+      <div class="live-bar">
+        <div class="live-total">
+          <span class="live-total-icon">🎯</span>
+          <div class="live-total-text">
+            <span class="live-label">Live Total</span>
+            <span id="liveTotal">0</span>
+          </div>
+        </div>
+        <div class="live-breakdown">
+          <div class="live-chip chip-hazard">
+            <span class="chip-icon">⚠️</span>
+            <span class="chip-text">
+              <span class="chip-label">Hazards</span>
+              <b id="liveHazards">0</b>
+            </span>
+          </div>
+          <div class="live-chip chip-tile">
+            <span class="chip-icon">🧩</span>
+            <span class="chip-text">
+              <span class="chip-label">Tiles</span>
+              <b id="liveTiles">0</b>
+            </span>
+          </div>
+          <div class="live-chip chip-exit">
+            <span class="chip-icon">🚩</span>
+            <span class="chip-text">
+              <span class="chip-label">Exit</span>
+              <b id="liveExit">0</b>
+            </span>
+          </div>
+        </div>
+      </div>
 
-        .container {
-            max-width: 800px;
-            margin: auto;
-        }
+      <!-- First-time onboarding hint. Shown only until the first team exists;
+           dismissible, and the dismissal is remembered in this browser. -->
+      <div class="onboard-hint" id="onboardHint" style="display: none">
+        <span class="onboard-icon">👋</span>
+        <div class="onboard-text">
+          <strong>Welcome — let's get you set up in 3 steps:</strong>
+          <ol>
+            <li>Add your first team in the <b>Add a New Team</b> box below.</li>
+            <li>Pick the active team, set the date, and name the round.</li>
+            <li>
+              Score the run with the counters, then hit <b>💾 Save Run</b>.
+            </li>
+          </ol>
+          <span class="onboard-note">
+            Runs save in this browser automatically. To sync across devices,
+            open <b>☁️ Cloud Sync Settings</b>.
+          </span>
+        </div>
+        <button
+          class="onboard-close"
+          title="Dismiss"
+          onclick="dismissOnboard()"
+        >
+          ✕
+        </button>
+      </div>
 
-        /* Header & Timer */
-        .header-panel {
-            background: #020617;
-            padding: 15px 20px;
-            border-radius: 8px 8px 0 0;
+      <div class="header-panel">
+        <h2>RCAP U12 TRAINER DASHBOARD</h2>
+        <div style="display: flex; align-items: center; gap: 15px">
+          <div class="timer-display" id="timerDisplay">05:00</div>
+          <div class="timer-controls">
+            <button class="btn-start" onclick="startTimer()">Start</button>
+            <button class="btn-stop" onclick="stopTimer()">Stop</button>
+            <button class="btn-reset" onclick="resetTimer()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-radius: 0 0 8px 8px; margin-top: 0">
+        <div class="info-grid" style="grid-template-columns: 1fr 1fr 1fr">
+          <div class="form-group">
+            <label>Session Date</label>
+            <input type="date" id="sessionDate" />
+          </div>
+          <div class="form-group">
+            <label>Competition / Session Name</label>
+            <input
+              type="text"
+              id="compName"
+              placeholder="e.g., Track A Practice"
+            />
+          </div>
+          <div class="form-group">
+            <label>Round / Run</label>
+            <input type="text" id="roundName" placeholder="e.g., Run 1" />
+          </div>
+        </div>
+
+        <!-- Team management: add / select / remove teams. No team names are hardcoded. -->
+        <div class="team-manager">
+          <div class="form-group">
+            <label>Active Team</label>
+            <select id="teamSelect">
+              <option value="">— No teams yet —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Add a New Team</label>
+            <input
+              type="text"
+              id="newTeamInput"
+              placeholder="New team name"
+              onkeydown="if (event.key === 'Enter') addTeam();"
+            />
+          </div>
+          <button class="btn-mini" onclick="addTeam()">+ Add Team</button>
+          <button class="btn-mini danger" onclick="removeTeam()">
+            Remove Selected
+          </button>
+        </div>
+
+        <!-- Cloud settings: each user pastes their OWN Apps Script URL here.
+                 Stored only in this browser (localStorage), never in the code. -->
+        <div
+          style="
+            margin-top: 15px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 12px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              cursor: pointer;
+            "
+            onclick="toggleSettings()"
+          >
+            <strong style="color: var(--text-muted); font-size: 14px">
+              ☁️ Cloud Sync Settings — <span id="cloudStatus">Local only</span>
+            </strong>
+            <span id="settingsChevron" style="color: var(--text-muted)">▸</span>
+          </div>
+          <div id="settingsBody" style="display: none; margin-top: 12px">
+            <p
+              style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px"
+            >
+              Paste your <strong>own</strong> Google Apps Script Web App URL
+              (see the README) to sync runs to your Google Sheet across devices.
+              It is saved only in this browser.
+            </p>
+            <div class="team-manager" style="margin-top: 0">
+              <div class="form-group">
+                <label>Google Apps Script URL</label>
+                <input
+                  type="text"
+                  id="scriptUrlInput"
+                  placeholder="https://script.google.com/macros/s/..../exec"
+                />
+              </div>
+              <button class="btn-mini" onclick="saveScriptURL()">
+                Save & Sync
+              </button>
+              <button class="btn-mini danger" onclick="clearScriptURL()">
+                Disconnect
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>1. Hazard Navigation</h3>
+        <div class="hazard-grid">
+          <div class="hazard-box">
+            <strong style="color: var(--text-main)">Gaps</strong>
+            <div class="btn-group">
+              <button onclick="updateCount('gaps', -1)">-</button>
+              <span id="gaps">0</span>
+              <button onclick="updateCount('gaps', 1)">+</button>
+            </div>
+          </div>
+          <div class="hazard-box">
+            <strong style="color: var(--text-main)">Intersections</strong>
+            <div class="btn-group">
+              <button onclick="updateCount('intersections', -1)">-</button>
+              <span id="intersections">0</span>
+              <button onclick="updateCount('intersections', 1)">+</button>
+            </div>
+          </div>
+          <div class="hazard-box">
+            <strong style="color: var(--text-main)">Obstacles</strong>
+            <div class="btn-group">
+              <button onclick="updateCount('obstacles', -1)">-</button>
+              <span id="obstacles">0</span>
+              <button onclick="updateCount('obstacles', 1)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>2. Checkpoint Progression</h3>
+        <div id="segmentsContainer"></div>
+        <button class="btn-add" onclick="addSegment()">
+          + Add Next Checkpoint Segment
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>3. Exit Bonus & Session Log</h3>
+
+        <div
+          class="hazard-grid lop-grid"
+          style="grid-template-columns: 1fr 1fr; margin-bottom: 15px"
+        >
+          <div class="hazard-box">
+            <strong style="color: var(--text-main)"
+              >Lack of Progress (LoP)</strong
+            >
+            <div class="btn-group">
+              <button onclick="updateLop(-1)">-</button>
+              <span id="lop">0</span>
+              <button onclick="updateLop(1)">+</button>
+            </div>
+          </div>
+          <div class="hazard-box">
+            <strong style="color: var(--text-main)">Exit Bonus</strong>
+            <div
+              style="
+                font-size: 26px;
+                font-weight: bold;
+                color: var(--success);
+                margin-top: 12px;
+              "
+              id="exitBonus"
+            >
+              0
+            </div>
+          </div>
+        </div>
+
+        <label
+          style="
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid var(--primary);
-            flex-wrap: wrap;
             gap: 10px;
-        }
-
-        .header-panel h2 {
-            margin: 0;
-            font-size: 20px;
-            color: var(--primary);
-            letter-spacing: 1px;
-        }
-
-        .timer-display {
-            font-size: 28px;
-            font-family: monospace;
-            font-weight: bold;
-            background: #000;
-            color: var(--success);
-            padding: 5px 15px;
-            border-radius: 5px;
-            letter-spacing: 2px;
-            border: 1px solid var(--border-color);
-            transition: color 0.3s, border-color 0.3s;
-        }
-
-        /* Timer warning states */
-        .timer-display.warning {
-            color: var(--warning);
-            border-color: var(--warning);
-        }
-
-        .timer-display.danger {
-            color: var(--danger);
-            border-color: var(--danger);
-            animation: timerPulse 1s infinite;
-        }
-
-        @keyframes timerPulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.45; }
-        }
-
-        /* Non-blocking save/action toast */
-        .toast {
-            position: fixed;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-20px);
-            background: var(--card-bg);
             color: var(--text-main);
-            border: 1px solid var(--border-color);
-            border-left: 4px solid var(--success);
-            padding: 14px 22px;
-            border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-            font-weight: bold;
-            z-index: 1000;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.25s, transform 0.25s;
-            max-width: 90vw;
-        }
-
-        .toast.show {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-
-        .toast.error { border-left-color: var(--danger); }
-        .toast.info { border-left-color: var(--primary); }
-
-        .timer-controls button {
-            margin-left: 5px;
-            padding: 8px 12px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: 0.2s;
-        }
-
-        .btn-start {
-            background: var(--success);
-            color: white;
-        }
-
-        .btn-stop {
-            background: var(--danger);
-            color: white;
-        }
-
-        .btn-reset {
-            background: var(--warning);
-            color: black;
-        }
-
-        .timer-controls button:hover {
-            opacity: 0.8;
-        }
-
-        /* Cards & Inputs */
-        .card {
-            background: var(--card-bg);
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-            margin-bottom: 20px;
-            border: 1px solid var(--border-color);
-        }
-
-        .card h3 {
-            margin-top: 0;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 10px;
-            color: var(--primary);
-            font-weight: 600;
-        }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .form-group label {
-            font-weight: bold;
-            display: block;
-            margin-bottom: 5px;
-            font-size: 14px;
-            color: var(--text-muted);
-        }
-
-        .form-group input,
-        .form-group select {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            box-sizing: border-box;
-            background: var(--input-bg);
-            color: var(--text-main);
-        }
-
-        .form-group input:focus,
-        .form-group select:focus {
-            outline: none;
-            border-color: var(--primary);
-        }
-
-        /* Team manager */
-        .team-manager {
-            display: flex;
-            gap: 10px;
-            margin-top: 12px;
-            align-items: flex-end;
-            flex-wrap: wrap;
-        }
-
-        .team-manager .form-group {
-            flex: 1;
-            min-width: 160px;
-        }
-
-        .btn-mini {
-            padding: 10px 14px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-            background: var(--primary);
-            color: #000;
-            transition: 0.2s;
-            white-space: nowrap;
-        }
-
-        .btn-mini:hover {
-            background: var(--primary-hover);
-            color: white;
-        }
-
-        .btn-mini.danger {
-            background: var(--danger);
-            color: white;
-        }
-
-        .btn-mini.danger:hover {
-            background: #b91c1c;
-        }
-
-        /* Hazards */
-        .hazard-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            text-align: center;
-        }
-
-        .hazard-box {
             background: rgba(0, 0, 0, 0.2);
             padding: 15px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-        }
-
-        /* Space between the label and the +/- controls (subtitles were removed). */
-        .hazard-box strong {
-            display: block;
-            margin-bottom: 12px;
-        }
-
-        .btn-group {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .btn-group button {
-            width: 42px;
-            height: 42px;
-            font-size: 22px;
-            line-height: 1;
-            border: none;
-            border-radius: 50%;
-            background: var(--primary);
-            color: #000;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.1s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            touch-action: manipulation;
-        }
-
-        .btn-group button:hover {
-            background: var(--primary-hover);
-            color: white;
-        }
-
-        /* Quick visual confirmation on tap */
-        .btn-group button:active {
-            transform: scale(0.92);
-            background: var(--primary-hover);
-        }
-
-        .btn-group span {
-            font-size: 26px;
-            font-weight: bold;
-            min-width: 36px;
-        }
-
-        /* Checkpoints */
-        .segment-row {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1.5fr auto;
-            gap: 10px;
-            align-items: center;
-            background: rgba(0, 0, 0, 0.2);
-            padding: 10px;
             border-radius: 5px;
-            margin-bottom: 10px;
             border: 1px solid var(--border-color);
-        }
+          "
+        >
+          <input
+            type="checkbox"
+            id="goalReachedCheck"
+            style="width: 22px; height: 22px; cursor: pointer"
+          />
+          Reached goal tile & stopped for 5+ seconds (awards Exit Bonus)
+        </label>
 
-        .segment-row select,
-        .segment-row input {
-            padding: 8px;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            background: var(--input-bg);
-            color: var(--text-main);
-        }
+        <div class="action-grid">
+          <button class="btn-save" onclick="saveRun()">💾 Save Run</button>
+          <button class="btn-clear" onclick="clearLogs()">
+            🗑️ Clear All Logs
+          </button>
+        </div>
+        <button
+          class="btn-outline"
+          style="width: 100%; margin-top: 10px"
+          onclick="newRun()"
+        >
+          ↺ New Run (clear current counters)
+        </button>
+      </div>
 
-        .btn-add {
-            background: var(--primary);
-            color: #000;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            width: 100%;
-            margin-top: 10px;
-            transition: 0.2s;
-        }
+      <div class="card">
+        <h3>4. Team Progress</h3>
 
-        .btn-add:hover {
-            background: var(--primary-hover);
-            color: white;
-        }
-
-        /* Save & Log */
-        .action-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .btn-save {
-            background: var(--success);
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 16px;
-            transition: 0.2s;
-        }
-
-        .btn-save:hover {
-            background: #059669;
-        }
-
-        .btn-clear {
-            background: var(--danger);
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 16px;
-            transition: 0.2s;
-        }
-
-        .btn-clear:hover {
-            background: #b91c1c;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-            font-size: 14px;
-        }
-
-        th,
-        td {
-            padding: 12px 10px;
-            border: 1px solid var(--border-color);
-            text-align: center;
-        }
-
-        th {
-            background-color: #020617;
-            color: var(--primary);
-        }
-
-        tr:nth-child(even) {
-            background-color: rgba(255, 255, 255, 0.02);
-        }
-
-        /* Progress summary */
-        .filter-bar {
-            display: flex;
-            gap: 10px;
-            align-items: flex-end;
-            flex-wrap: wrap;
-            margin-bottom: 10px;
-        }
-
-        .filter-bar .form-group {
-            flex: 1;
-            min-width: 180px;
-        }
-
-        .stat-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            margin: 15px 0;
-        }
-
-        .stat-box {
-            background: rgba(0, 0, 0, 0.25);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 12px;
-            text-align: center;
-        }
-
-        .stat-box .label {
-            font-size: 11px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .stat-box .value {
-            font-size: 24px;
-            font-weight: bold;
-            color: var(--primary);
-            margin-top: 4px;
-        }
-
-        .trend-up {
-            color: var(--success);
-        }
-
-        .trend-down {
-            color: var(--danger);
-        }
-
-        .trend-flat {
-            color: var(--text-muted);
-        }
-
-        /* Score Board — sits at the end of the page (not sticky). */
-        .score-board {
-            background: #020617;
-            color: var(--success);
-            text-align: center;
-            padding: 20px;
-            border-radius: 8px;
-            font-size: 36px;
-            font-weight: bold;
-            border: 2px solid var(--success);
-            margin-top: 10px;
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
-        }
-
-        .score-breakdown {
-            font-size: 16px;
-            font-weight: normal;
-            margin-top: 5px;
-            color: var(--text-muted);
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 12px;
-            }
-
-            .stat-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            /* Stack header: title on top, timer + controls below */
-            .header-panel {
-                justify-content: center;
-                text-align: center;
-            }
-
-            .header-panel h2 {
-                font-size: 17px;
-                width: 100%;
-            }
-
-            /* Session date / name / round stack on phones */
-            .info-grid {
-                grid-template-columns: 1fr !important;
-            }
-
-            .score-board {
-                font-size: 26px;
-            }
-
-            /* The 3 hazard counters don't fit side-by-side on a phone —
-               stack them one per row so each gets full width. */
-            .hazard-grid:not(.lop-grid) {
-                grid-template-columns: 1fr;
-                gap: 10px;
-            }
-
-            /* Make each stacked hazard box a tidy single row: label left, controls right. */
-            .hazard-grid:not(.lop-grid) .hazard-box {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 12px 15px;
-            }
-
-            .hazard-grid:not(.lop-grid) .hazard-box strong {
-                margin-bottom: 0;
-            }
-
-            .hazard-box {
-                padding: 12px;
-            }
-
-            .card {
-                padding: 15px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <div class="container">
-
-        <div class="header-panel">
-            <h2>RCAP U12 TRAINER DASHBOARD</h2>
-            <div style="display: flex; align-items: center; gap: 15px;">
-                <div class="timer-display" id="timerDisplay">05:00</div>
-                <div class="timer-controls">
-                    <button class="btn-start" onclick="startTimer()">Start</button>
-                    <button class="btn-stop" onclick="stopTimer()">Stop</button>
-                    <button class="btn-reset" onclick="resetTimer()">Reset</button>
-                </div>
-            </div>
+        <div class="filter-bar">
+          <div class="form-group">
+            <label>Filter by Team</label>
+            <select id="filterTeam" onchange="renderTable()">
+              <option value="__all__">All Teams</option>
+            </select>
+          </div>
         </div>
 
-        <div class="card" style="border-radius: 0 0 8px 8px; margin-top: 0;">
-            <div class="info-grid" style="grid-template-columns: 1fr 1fr 1fr;">
-                <div class="form-group">
-                    <label>Session Date</label>
-                    <input type="date" id="sessionDate">
-                </div>
-                <div class="form-group">
-                    <label>Competition / Session Name</label>
-                    <input type="text" id="compName" placeholder="e.g., Track A Practice">
-                </div>
-                <div class="form-group">
-                    <label>Round / Run</label>
-                    <input type="text" id="roundName" placeholder="e.g., Run 1">
-                </div>
-            </div>
-
-            <!-- Team management: add / select / remove teams. No team names are hardcoded. -->
-            <div class="team-manager">
-                <div class="form-group">
-                    <label>Active Team</label>
-                    <select id="teamSelect">
-                        <option value="">— No teams yet —</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Add a New Team</label>
-                    <input type="text" id="newTeamInput" placeholder="New team name" onkeydown="if(event.key==='Enter')addTeam()">
-                </div>
-                <button class="btn-mini" onclick="addTeam()">+ Add Team</button>
-                <button class="btn-mini danger" onclick="removeTeam()">Remove Selected</button>
-            </div>
-
-            <!-- Cloud settings: each user pastes their OWN Apps Script URL here.
-                 Stored only in this browser (localStorage), never in the code. -->
-            <div style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 12px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;" onclick="toggleSettings()">
-                    <strong style="color: var(--text-muted); font-size: 14px;">
-                        ☁️ Cloud Sync Settings — <span id="cloudStatus">Local only</span>
-                    </strong>
-                    <span id="settingsChevron" style="color: var(--text-muted);">▸</span>
-                </div>
-                <div id="settingsBody" style="display:none; margin-top: 12px;">
-                    <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px;">
-                        Paste your <strong>own</strong> Google Apps Script Web App URL (see the README) to sync runs to
-                        your Google Sheet across devices. It is saved only in this browser.
-                    </p>
-                    <div class="team-manager" style="margin-top: 0;">
-                        <div class="form-group">
-                            <label>Google Apps Script URL</label>
-                            <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/..../exec">
-                        </div>
-                        <button class="btn-mini" onclick="saveScriptURL()">Save & Sync</button>
-                        <button class="btn-mini danger" onclick="clearScriptURL()">Disconnect</button>
-                    </div>
-                </div>
-            </div>
+        <div class="stat-grid" id="statGrid">
+          <div class="stat-box">
+            <div class="label">Runs Logged</div>
+            <div class="value" id="statRuns">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Best Score</div>
+            <div class="value" id="statBest">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Average</div>
+            <div class="value" id="statAvg">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Last vs Prev</div>
+            <div class="value" id="statTrend">—</div>
+          </div>
         </div>
 
-        <div class="card">
-            <h3>1. Hazard Navigation</h3>
-            <div class="hazard-grid">
-                <div class="hazard-box">
-                    <strong style="color: var(--text-main);">Gaps</strong>
-                    <div class="btn-group">
-                        <button onclick="updateCount('gaps', -1)">-</button>
-                        <span id="gaps">0</span>
-                        <button onclick="updateCount('gaps', 1)">+</button>
-                    </div>
-                </div>
-                <div class="hazard-box">
-                    <strong style="color: var(--text-main);">Intersections</strong>
-                    <div class="btn-group">
-                        <button onclick="updateCount('intersections', -1)">-</button>
-                        <span id="intersections">0</span>
-                        <button onclick="updateCount('intersections', 1)">+</button>
-                    </div>
-                </div>
-                <div class="hazard-box">
-                    <strong style="color: var(--text-main);">Obstacles</strong>
-                    <div class="btn-group">
-                        <button onclick="updateCount('obstacles', -1)">-</button>
-                        <span id="obstacles">0</span>
-                        <button onclick="updateCount('obstacles', 1)">+</button>
-                    </div>
-                </div>
-            </div>
+        <div style="overflow-x: auto">
+          <table id="logTable">
+            <thead>
+              <tr>
+                <th>Date & Time</th>
+                <th>Team</th>
+                <th>Round</th>
+                <th>Hazards</th>
+                <th>Tiles</th>
+                <th>LoP</th>
+                <th>Exit Bonus</th>
+                <th>Total</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
         </div>
 
-        <div class="card">
-            <h3>2. Checkpoint Progression</h3>
-            <div id="segmentsContainer"></div>
-            <button class="btn-add" onclick="addSegment()">+ Add Next Checkpoint Segment</button>
+        <div class="table-toolbar">
+          <button class="btn-outline" onclick="exportCSV()">
+            ⬇️ Export CSV
+          </button>
         </div>
+      </div>
 
-        <div class="card">
-            <h3>3. Exit Bonus & Session Log</h3>
-
-            <div class="hazard-grid lop-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 15px;">
-                <div class="hazard-box">
-                    <strong style="color: var(--text-main);">Lack of Progress (LoP)</strong>
-                    <div class="btn-group">
-                        <button onclick="updateLop(-1)">-</button>
-                        <span id="lop">0</span>
-                        <button onclick="updateLop(1)">+</button>
-                    </div>
-                </div>
-                <div class="hazard-box">
-                    <strong style="color: var(--text-main);">Exit Bonus</strong>
-                    <div style="font-size: 26px; font-weight: bold; color: var(--success); margin-top: 12px;" id="exitBonus">0</div>
-                </div>
-            </div>
-
-            <label
-                style="font-size: 16px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--text-main); background: rgba(0,0,0,0.2); padding: 15px; border-radius: 5px; border: 1px solid var(--border-color);">
-                <input type="checkbox" id="goalReachedCheck" style="width: 22px; height: 22px; cursor: pointer;">
-                Reached goal tile & stopped for 5+ seconds (awards Exit Bonus)
-            </label>
-
-            <div class="action-grid">
-                <button class="btn-save" onclick="saveRun()">💾 Save Run</button>
-                <button class="btn-clear" onclick="clearLogs()">🗑️ Clear All Logs</button>
-            </div>
+      <div class="card">
+        <h3>5. Competition Ranking</h3>
+        <p style="color: var(--text-muted); font-size: 13px; margin-top: 0">
+          Teams ranked by the
+          <strong>mean of normalized field scores</strong> (rule 6.1). Each run
+          is normalized against the best score in its round, then averaged per
+          team. Only the <strong>best run per team within each round</strong> is
+          counted.
+        </p>
+        <div style="overflow-x: auto">
+          <table id="rankTable">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Team</th>
+                <th>Rounds</th>
+                <th>Best Run</th>
+                <th>Mean Normalized</th>
+              </tr>
+            </thead>
+            <tbody id="rankBody"></tbody>
+          </table>
         </div>
+      </div>
 
-        <div class="card">
-            <h3>4. Team Progress</h3>
-
-            <div class="filter-bar">
-                <div class="form-group">
-                    <label>Filter by Team</label>
-                    <select id="filterTeam" onchange="renderTable()">
-                        <option value="__all__">All Teams</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="stat-grid" id="statGrid">
-                <div class="stat-box">
-                    <div class="label">Runs Logged</div>
-                    <div class="value" id="statRuns">0</div>
-                </div>
-                <div class="stat-box">
-                    <div class="label">Best Score</div>
-                    <div class="value" id="statBest">0</div>
-                </div>
-                <div class="stat-box">
-                    <div class="label">Average</div>
-                    <div class="value" id="statAvg">0</div>
-                </div>
-                <div class="stat-box">
-                    <div class="label">Last vs Prev</div>
-                    <div class="value" id="statTrend">—</div>
-                </div>
-            </div>
-
-            <div style="overflow-x: auto;">
-                <table id="logTable">
-                    <thead>
-                        <tr>
-                            <th>Date & Time</th>
-                            <th>Team</th>
-                            <th>Round</th>
-                            <th>Hazards</th>
-                            <th>Tiles</th>
-                            <th>LoP</th>
-                            <th>Exit Bonus</th>
-                            <th>Total</th>
-                        </tr>
-                    </thead>
-                    <tbody id="logBody">
-                    </tbody>
-                </table>
-            </div>
+      <div class="score-board">
+        TOTAL SCORE: <span id="totalScore">0</span>
+        <div class="score-breakdown">
+          Hazards: <span id="hazardTotal">0</span> | Tiles:
+          <span id="tileTotal">0</span> | Exit Bonus:
+          <span id="exitBonusTotal">0</span>
         </div>
-
-        <div class="card">
-            <h3>5. Competition Ranking</h3>
-            <p style="color: var(--text-muted); font-size: 13px; margin-top: 0;">
-                Teams ranked by the <strong>mean of normalized field scores</strong> (rule 6.1). Each run is
-                normalized against the best score in its round, then averaged per team. Only the
-                <strong>best run per team within each round</strong> is counted.
-            </p>
-            <div style="overflow-x: auto;">
-                <table id="rankTable">
-                    <thead>
-                        <tr>
-                            <th>Rank</th>
-                            <th>Team</th>
-                            <th>Rounds</th>
-                            <th>Best Run</th>
-                            <th>Mean Normalized</th>
-                        </tr>
-                    </thead>
-                    <tbody id="rankBody">
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="score-board">
-            TOTAL SCORE: <span id="totalScore">0</span>
-            <div class="score-breakdown">
-                Hazards: <span id="hazardTotal">0</span> | Tiles: <span id="tileTotal">0</span> | Exit Bonus: <span id="exitBonusTotal">0</span>
-            </div>
-        </div>
-
+      </div>
     </div>
 
     <!-- Non-blocking notification toast -->
     <div class="toast" id="toast"></div>
 
-    <script>
-        // ====================================================================
-        //  CONFIG
-        //  There is no hardcoded URL here — keeping the repo clean and
-        //  open-source friendly. Each user pastes their own Google Apps Script
-        //  Web App URL via the in-app Settings panel; it is stored only in
-        //  their own browser (localStorage), never committed to the code.
-        //  (Optional: advanced users may still hardcode one in DEFAULT_SCRIPT_URL.)
-        // ====================================================================
-        const DEFAULT_SCRIPT_URL = ''; // leave empty for open-source builds
-        const PLACEHOLDER = 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE';
-
-        // The active URL is whatever the user saved in Settings, else the optional default.
-        function getScriptURL() {
-            const saved = (localStorage.getItem('rcapU12ScriptURL') || '').trim();
-            if (saved) return saved;
-            if (DEFAULT_SCRIPT_URL && DEFAULT_SCRIPT_URL !== PLACEHOLDER) return DEFAULT_SCRIPT_URL;
-            return '';
-        }
-
-        function isCloudEnabled() {
-            return !!getScriptURL();
-        }
-
-        // --- Settings panel (cloud URL management) ---
-        function toggleSettings() {
-            const body = document.getElementById('settingsBody');
-            const chev = document.getElementById('settingsChevron');
-            const open = body.style.display === 'none';
-            body.style.display = open ? 'block' : 'none';
-            chev.textContent = open ? '▾' : '▸';
-        }
-
-        // Reflect current connection state in the UI.
-        function refreshSettingsUI() {
-            const status = document.getElementById('cloudStatus');
-            const input = document.getElementById('scriptUrlInput');
-            const url = getScriptURL();
-            if (url) {
-                status.textContent = 'Connected ✓';
-                status.style.color = 'var(--success)';
-                if (input && !input.value) input.value = localStorage.getItem('rcapU12ScriptURL') || '';
-            } else {
-                status.textContent = 'Local only';
-                status.style.color = 'var(--text-muted)';
-            }
-        }
-
-        function saveScriptURL() {
-            const input = document.getElementById('scriptUrlInput');
-            const url = (input.value || '').trim();
-            if (!url) {
-                showToast('Please paste your Apps Script URL first.', 'error');
-                return;
-            }
-            if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
-                // Warn but still allow — some deployments use custom domains.
-                if (!confirm('That does not look like a standard "/exec" Apps Script URL. Save it anyway?')) return;
-            }
-            localStorage.setItem('rcapU12ScriptURL', url);
-            refreshSettingsUI();
-            showToast('☁️ Cloud sync connected. Loading your data...', 'success');
-            syncFromCloud();
-        }
-
-        function clearScriptURL() {
-            if (!confirm('Disconnect cloud sync on this device? Your Google Sheet data stays safe; this only stops syncing here.')) return;
-            localStorage.removeItem('rcapU12ScriptURL');
-            document.getElementById('scriptUrlInput').value = '';
-            refreshSettingsUI();
-            showToast('Disconnected. Now in local-only mode.', 'info');
-        }
-
-        // --- STATE ---
-        let counts = { gaps: 0, intersections: 0, obstacles: 0 };
-        let lop = 0; // Lack of Progress count for the current run
-        let segmentCount = 0;
-        let runLogs = [];
-        let teams = [];
-
-        // ====================================================================
-        //  SCORE LOGIC
-        // ====================================================================
-        function updateCount(type, change) {
-            if (counts[type] + change >= 0) {
-                counts[type] += change;
-                document.getElementById(type).innerText = counts[type];
-                calculateScore();
-            }
-        }
-
-        function addSegment() {
-            segmentCount++;
-            const container = document.getElementById('segmentsContainer');
-            const row = document.createElement('div');
-            row.className = 'segment-row';
-            row.id = `segment-${segmentCount}`;
-
-            let segmentName = segmentCount === 1 ? "Start to CP 1" : `CP ${segmentCount - 1} to CP ${segmentCount}`;
-
-            row.innerHTML = `
-            <strong style="color: var(--text-main);">${segmentName}</strong>
-            <input type="number" min="0" placeholder="Tiles" class="seg-tiles" onchange="calculateScore()">
-            <select class="seg-attempt" onchange="calculateScore()">
-                <option value="5">1st Attempt (x5)</option>
-                <option value="3">2nd Attempt (x3)</option>
-                <option value="2">3rd Attempt (x2)</option>
-                <option value="1">4th+ Attempt (x1)</option>
-            </select>
-            <button onclick="removeSegment('${row.id}')" style="background:var(--danger);color:white;border:none;padding:8px;border-radius:4px;cursor:pointer;font-weight:bold;">X</button>
-        `;
-            container.appendChild(row);
-            calculateScore();
-        }
-
-        function removeSegment(id) {
-            document.getElementById(id).remove();
-            calculateScore();
-        }
-
-        function updateLop(change) {
-            if (lop + change >= 0) {
-                lop += change;
-                document.getElementById('lop').innerText = lop;
-                calculateScore();
-            }
-        }
-
-        // Exit bonus per rule 5.6.5: max(0, 60 - 5 x total LoP),
-        // only awarded when the robot reaches the goal and stops 5s.
-        function computeExitBonus() {
-            const reachedGoal = document.getElementById('goalReachedCheck').checked;
-            if (!reachedGoal) return 0;
-            return Math.max(0, 60 - 5 * lop);
-        }
-
-        function calculateScore() {
-            let hazardPoints = (counts.gaps * 10) + (counts.intersections * 10) + (counts.obstacles * 20);
-
-            let tilePoints = 0;
-            document.querySelectorAll('.segment-row').forEach(row => {
-                let tiles = parseInt(row.querySelector('.seg-tiles').value) || 0;
-                let multiplier = parseInt(row.querySelector('.seg-attempt').value) || 0;
-                tilePoints += (tiles * multiplier);
-            });
-
-            let exitBonus = computeExitBonus();
-
-            document.getElementById('hazardTotal').innerText = hazardPoints;
-            document.getElementById('tileTotal').innerText = tilePoints;
-            document.getElementById('exitBonus').innerText = exitBonus;
-            document.getElementById('exitBonusTotal').innerText = exitBonus;
-            document.getElementById('totalScore').innerText = hazardPoints + tilePoints + exitBonus;
-        }
-
-        // ====================================================================
-        //  TEAM MANAGEMENT  (persists locally; synced to cloud if configured)
-        // ====================================================================
-        function loadTeamsLocal() {
-            try {
-                teams = JSON.parse(localStorage.getItem('rcapU12Teams')) || [];
-            } catch (e) {
-                teams = [];
-            }
-        }
-
-        function saveTeamsLocal() {
-            localStorage.setItem('rcapU12Teams', JSON.stringify(teams));
-        }
-
-        function renderTeamDropdowns() {
-            const teamSelect = document.getElementById('teamSelect');
-            const filterTeam = document.getElementById('filterTeam');
-            const current = teamSelect.value;
-            const currentFilter = filterTeam.value;
-
-            teamSelect.innerHTML = teams.length
-                ? teams.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')
-                : '<option value="">— No teams yet —</option>';
-
-            filterTeam.innerHTML = '<option value="__all__">All Teams</option>' +
-                teams.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
-
-            if (teams.includes(current)) teamSelect.value = current;
-            if (currentFilter === '__all__' || teams.includes(currentFilter)) filterTeam.value = currentFilter;
-        }
-
-        function addTeam() {
-            const input = document.getElementById('newTeamInput');
-            const name = input.value.trim();
-            if (!name) return;
-            if (teams.includes(name)) {
-                showToast('That team already exists.', 'error');
-                return;
-            }
-            teams.push(name);
-            teams.sort((a, b) => a.localeCompare(b));
-            saveTeamsLocal();
-            renderTeamDropdowns();
-            document.getElementById('teamSelect').value = name;
-            input.value = '';
-
-            if (isCloudEnabled()) {
-                const fd = new FormData();
-                fd.append('action', 'addTeam');
-                fd.append('Team', name);
-                fetch(getScriptURL(), { method: 'POST', body: fd }).catch(() => {});
-            }
-        }
-
-        function removeTeam() {
-            const name = document.getElementById('teamSelect').value;
-            if (!name) return;
-            if (!confirm(`Remove team "${name}" from the list? (Saved runs are kept.)`)) return;
-            teams = teams.filter(t => t !== name);
-            saveTeamsLocal();
-            renderTeamDropdowns();
-
-            if (isCloudEnabled()) {
-                const fd = new FormData();
-                fd.append('action', 'removeTeam');
-                fd.append('Team', name);
-                fetch(getScriptURL(), { method: 'POST', body: fd }).catch(() => {});
-            }
-        }
-
-        // ====================================================================
-        //  SAVE / LOAD RUNS
-        // ====================================================================
-        window.onload = function () {
-            document.getElementById('sessionDate').value = todayISO(); // default to today
-            loadTeamsLocal();
-            loadRunsLocal();
-            renderTeamDropdowns();
-            renderTable();
-            addSegment(); // start with one segment
-            refreshSettingsUI();
-            syncFromCloud();
-        };
-
-        // Pull runs + teams from the Google Sheet (only if a URL is configured).
-        function syncFromCloud() {
-            if (!isCloudEnabled()) return;
-            fetch(getScriptURL())
-                .then(res => res.json())
-                .then(data => {
-                    if (data && Array.isArray(data.runs)) {
-                        runLogs = data.runs.map(mapCloudRow);
-                        localStorage.setItem('rcapU12Logs', JSON.stringify(runLogs));
-                    } else if (Array.isArray(data)) {
-                        // Backwards-compatible with the old flat format
-                        runLogs = data.map(mapCloudRow);
-                        localStorage.setItem('rcapU12Logs', JSON.stringify(runLogs));
-                    }
-                    if (data && Array.isArray(data.teams) && data.teams.length) {
-                        teams = Array.from(new Set(data.teams.map(String)));
-                        teams.sort((a, b) => a.localeCompare(b));
-                        saveTeamsLocal();
-                    }
-                    renderTeamDropdowns();
-                    renderTable();
-                })
-                .catch(() => { /* stay in local mode on error */ });
-        }
-
-        function mapCloudRow(row) {
-            return {
-                dateTime: row.Timestamp || row.dateTime || '',
-                date: row.Date || row.date || '',
-                team: row.Team || row.team || 'Unnamed Team',
-                round: row.Round || row.round || '',
-                gaps: row.Gaps || 0,
-                intersections: row.Intersections || 0,
-                obstacles: row.Obstacles || 0,
-                hazards: row.Hazards || 0,
-                tiles: row.Tiles || row.TilePoints || 0,
-                lop: row.LoP != null ? row.LoP : (row.Lop || 0),
-                exitBonus: row.ExitBonus != null ? row.ExitBonus : 0,
-                total: row.Total || 0
-            };
-        }
-
-        function loadRunsLocal() {
-            try {
-                runLogs = JSON.parse(localStorage.getItem('rcapU12Logs')) || [];
-            } catch (e) {
-                runLogs = [];
-            }
-        }
-
-        function saveRun() {
-            const team = document.getElementById('teamSelect').value;
-            if (!team) {
-                showToast('⚠️ Add and select a team before saving a run.', 'error');
-                return;
-            }
-
-            const btn = document.querySelector('.btn-save');
-            const originalText = btn.innerText;
-
-            const round = document.getElementById('roundName').value || '';
-            const hazards = parseInt(document.getElementById('hazardTotal').innerText) || 0;
-            const tiles = parseInt(document.getElementById('tileTotal').innerText) || 0;
-            const exitBonus = computeExitBonus();
-            const total = parseInt(document.getElementById('totalScore').innerText) || 0;
-
-            // Use the chosen Session Date (YYYY-MM-DD); fall back to today.
-            const sessionDate = document.getElementById('sessionDate').value || todayISO();
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            const dateTimeStr = sessionDate + ' ' + timeStr;
-
-            const entry = {
-                dateTime: dateTimeStr, date: sessionDate, team, round,
-                gaps: counts.gaps, intersections: counts.intersections, obstacles: counts.obstacles,
-                hazards, tiles, lop, exitBonus, total
-            };
-
-            // Always save locally so nothing is ever lost.
-            runLogs.push(entry);
-            localStorage.setItem('rcapU12Logs', JSON.stringify(runLogs));
-            renderTable();
-
-            if (!isCloudEnabled()) {
-                showToast('✅ Run saved locally for ' + team + '.', 'success');
-                return;
-            }
-
-            btn.innerText = '⏳ Syncing...';
-            btn.disabled = true;
-
-            const formData = new FormData();
-            formData.append('action', 'saveRun');
-            formData.append('Date', sessionDate);
-            formData.append('Team', team);
-            formData.append('Round', round);
-            formData.append('Gaps', counts.gaps);
-            formData.append('Intersections', counts.intersections);
-            formData.append('Obstacles', counts.obstacles);
-            formData.append('Hazards', hazards);
-            formData.append('Tiles', tiles);
-            formData.append('LoP', lop);
-            formData.append('ExitBonus', exitBonus);
-            formData.append('Total', total);
-
-            fetch(getScriptURL(), { method: 'POST', body: formData })
-                .then(() => {
-                    btn.innerText = originalText;
-                    btn.disabled = false;
-                    showToast('🚀 Run synced to Google Sheets.', 'success');
-                })
-                .catch(error => {
-                    btn.innerText = originalText;
-                    btn.disabled = false;
-                    showToast('⚠️ Saved locally, but cloud sync failed.', 'error');
-                });
-        }
-
-        function clearLogs() {
-            if (!confirm('Are you sure? This wipes all saved runs (cloud and local).')) return;
-
-            runLogs = [];
-            localStorage.removeItem('rcapU12Logs');
-            renderTable();
-
-            if (isCloudEnabled()) {
-                fetch(getScriptURL() + '?action=clear', { method: 'POST' })
-                    .then(res => res.json())
-                    .then(() => showToast('Cloud and local logs cleared.', 'info'))
-                    .catch(() => showToast('Local logs cleared. Cloud clear failed.', 'error'));
-            } else {
-                showToast('Local logs cleared.', 'info');
-            }
-        }
-
-        // ====================================================================
-        //  TABLE + PROGRESS SUMMARY
-        // ====================================================================
-        function renderTable() {
-            const filter = document.getElementById('filterTeam').value;
-            const tbody = document.getElementById('logBody');
-            tbody.innerHTML = '';
-
-            const filtered = (filter === '__all__')
-                ? runLogs
-                : runLogs.filter(l => l.team === filter);
-
-            [...filtered].reverse().forEach(log => {
-                const lopColor = (Number(log.lop) || 0) > 0 ? 'color: var(--danger);' : 'color: var(--text-muted);';
-                tbody.innerHTML += `<tr>
-                    <td style="font-size: 12px; color: var(--text-muted);">${escapeHtml(log.dateTime) || '-'}</td>
-                    <td style="font-weight:bold;">${escapeHtml(log.team)}</td>
-                    <td>${escapeHtml(log.round) || '-'}</td>
-                    <td>${log.hazards}</td>
-                    <td>${log.tiles}</td>
-                    <td style="font-weight:bold; ${lopColor}">${Number(log.lop) || 0}</td>
-                    <td>${Number(log.exitBonus) || 0}</td>
-                    <td style="font-weight:bold; color: var(--success); font-size: 16px;">${log.total}</td>
-                </tr>`;
-            });
-
-            updateStats(filtered);
-            renderRanking();
-        }
-
-        // ====================================================================
-        //  COMPETITION RANKING  (rule 6.1 — normalized field scores)
-        //  - Runs are grouped by their Round label.
-        //  - Within each round we take each team's BEST run.
-        //  - Each team's round score is normalized by the best score in that round.
-        //  - A team's ranking metric is the mean of its normalized scores across
-        //    the rounds it participated in.
-        // ====================================================================
-        function renderRanking() {
-            const rankBody = document.getElementById('rankBody');
-            rankBody.innerHTML = '';
-
-            if (!runLogs.length) {
-                rankBody.innerHTML = '<tr><td colspan="5" style="color: var(--text-muted);">No runs logged yet.</td></tr>';
-                return;
-            }
-
-            // Group: round -> team -> best total
-            const rounds = {};
-            runLogs.forEach(log => {
-                const round = (log.round && String(log.round).trim()) || 'Unlabelled';
-                const team = log.team || 'Unnamed Team';
-                const total = Number(log.total) || 0;
-                rounds[round] = rounds[round] || {};
-                if (rounds[round][team] == null || total > rounds[round][team]) {
-                    rounds[round][team] = total;
-                }
-            });
-
-            // Per team: collect normalized scores across rounds
-            const teamStats = {}; // team -> { normSum, roundCount, best }
-            Object.keys(rounds).forEach(round => {
-                const teamScores = rounds[round];
-                const best = Math.max(...Object.values(teamScores));
-                Object.keys(teamScores).forEach(team => {
-                    const score = teamScores[team];
-                    const normalized = best > 0 ? score / best : 0;
-                    teamStats[team] = teamStats[team] || { normSum: 0, roundCount: 0, best: 0 };
-                    teamStats[team].normSum += normalized;
-                    teamStats[team].roundCount += 1;
-                    if (score > teamStats[team].best) teamStats[team].best = score;
-                });
-            });
-
-            // Build ranking rows
-            const ranking = Object.keys(teamStats).map(team => {
-                const s = teamStats[team];
-                return {
-                    team,
-                    rounds: s.roundCount,
-                    best: s.best,
-                    mean: s.roundCount ? s.normSum / s.roundCount : 0
-                };
-            });
-
-            // Sort by mean normalized desc, then best run desc as tiebreaker
-            ranking.sort((a, b) => (b.mean - a.mean) || (b.best - a.best));
-
-            ranking.forEach((r, i) => {
-                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
-                rankBody.innerHTML += `<tr>
-                    <td style="font-weight:bold;">${medal}</td>
-                    <td style="font-weight:bold;">${escapeHtml(r.team)}</td>
-                    <td>${r.rounds}</td>
-                    <td>${r.best}</td>
-                    <td style="font-weight:bold; color: var(--primary);">${r.mean.toFixed(3)}</td>
-                </tr>`;
-            });
-        }
-
-        function updateStats(logs) {
-            const runsEl = document.getElementById('statRuns');
-            const bestEl = document.getElementById('statBest');
-            const avgEl = document.getElementById('statAvg');
-            const trendEl = document.getElementById('statTrend');
-
-            if (!logs.length) {
-                runsEl.innerText = '0';
-                bestEl.innerText = '0';
-                avgEl.innerText = '0';
-                trendEl.innerText = '—';
-                trendEl.className = 'value trend-flat';
-                return;
-            }
-
-            const totals = logs.map(l => Number(l.total) || 0);
-            const best = Math.max(...totals);
-            const avg = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length);
-
-            runsEl.innerText = logs.length;
-            bestEl.innerText = best;
-            avgEl.innerText = avg;
-
-            // Trend compares the two most recent runs (chronological order = array order)
-            if (totals.length >= 2) {
-                const last = totals[totals.length - 1];
-                const prev = totals[totals.length - 2];
-                const diff = last - prev;
-                if (diff > 0) {
-                    trendEl.innerText = '▲ +' + diff;
-                    trendEl.className = 'value trend-up';
-                } else if (diff < 0) {
-                    trendEl.innerText = '▼ ' + diff;
-                    trendEl.className = 'value trend-down';
-                } else {
-                    trendEl.innerText = '= 0';
-                    trendEl.className = 'value trend-flat';
-                }
-            } else {
-                trendEl.innerText = 'first run';
-                trendEl.className = 'value trend-flat';
-            }
-        }
-
-        // Non-blocking toast notification. type: 'success' | 'error' | 'info'
-        let toastTimer = null;
-        function showToast(message, type) {
-            const el = document.getElementById('toast');
-            el.textContent = message;
-            el.className = 'toast show ' + (type || 'success');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => { el.className = 'toast ' + (type || 'success'); }, 2800);
-        }
-
-        // Local date as YYYY-MM-DD (avoids UTC off-by-one from toISOString()).
-        function todayISO() {
-            const d = new Date();
-            const off = d.getTimezoneOffset();
-            return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
-        }
-
-        function escapeHtml(str) {
-            return String(str == null ? '' : str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        // ====================================================================
-        //  TIMER
-        // ====================================================================
-        let timeLeft = 300;
-        let timerInterval = null;
-
-        function updateTimerDisplay() {
-            const el = document.getElementById('timerDisplay');
-            let minutes = Math.floor(timeLeft / 60);
-            let seconds = timeLeft % 60;
-            el.innerText = (minutes < 10 ? '0' : '') + minutes + ':' + (seconds < 10 ? '0' : '') + seconds;
-
-            // Color-warn as time runs out: yellow under 1:00, red (pulsing) under 0:30.
-            el.classList.remove('warning', 'danger');
-            if (timeLeft <= 30 && timeLeft > 0) {
-                el.classList.add('danger');
-            } else if (timeLeft <= 60 && timeLeft > 0) {
-                el.classList.add('warning');
-            }
-        }
-
-        function startTimer() {
-            if (!timerInterval && timeLeft > 0) {
-                timerInterval = setInterval(() => {
-                    timeLeft--;
-                    updateTimerDisplay();
-                    if (timeLeft <= 0) {
-                        stopTimer();
-                        showToast("⏱️ Time's up! 5-minute game over.", 'info');
-                    }
-                }, 1000);
-            }
-        }
-
-        function stopTimer() {
-            clearInterval(timerInterval);
-            timerInterval = null;
-        }
-
-        function resetTimer() {
-            stopTimer();
-            timeLeft = 300;
-            updateTimerDisplay();
-        }
-
-        // Recalculate total when the goal-reached box is toggled.
-        document.addEventListener('DOMContentLoaded', function () {
-            document.getElementById('goalReachedCheck').addEventListener('change', calculateScore);
-        });
-    </script>
-
-</body>
-
+    <script src="app.js"></script>
+  </body>
 </html>

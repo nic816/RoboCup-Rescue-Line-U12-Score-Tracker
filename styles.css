@@ -1,0 +1,847 @@
+      :root {
+        --bg-color: #0f172a;
+        --card-bg: #1e293b;
+        --primary: #38bdf8;
+        --primary-hover: #0284c7;
+        --success: #10b981;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --border-color: #334155;
+        --input-bg: #0f172a;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        margin: 0;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: auto;
+      }
+
+      /* Header & Timer */
+      .header-panel {
+        background: #020617;
+        padding: 15px 20px;
+        border-radius: 8px 8px 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid var(--primary);
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .header-panel h2 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--primary);
+        letter-spacing: 1px;
+      }
+
+      .timer-display {
+        font-size: 28px;
+        font-family: monospace;
+        font-weight: bold;
+        background: #000;
+        color: var(--success);
+        padding: 5px 15px;
+        border-radius: 5px;
+        letter-spacing: 2px;
+        border: 1px solid var(--border-color);
+        transition:
+          color 0.3s,
+          border-color 0.3s;
+      }
+
+      /* Timer warning states */
+      .timer-display.warning {
+        color: var(--warning);
+        border-color: var(--warning);
+      }
+
+      .timer-display.danger {
+        color: var(--danger);
+        border-color: var(--danger);
+        animation: timerPulse 1s infinite;
+      }
+
+      @keyframes timerPulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.45;
+        }
+      }
+
+      /* Non-blocking save/action toast */
+      .toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-20px);
+        background: var(--card-bg);
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
+        border-left: 4px solid var(--success);
+        padding: 14px 22px;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        font-weight: bold;
+        z-index: 1000;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+        max-width: 90vw;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      .toast.error {
+        border-left-color: var(--danger);
+      }
+      .toast.info {
+        border-left-color: var(--primary);
+      }
+
+      .timer-controls button {
+        margin-left: 5px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.2s;
+      }
+
+      .btn-start {
+        background: var(--success);
+        color: white;
+      }
+
+      .btn-stop {
+        background: var(--danger);
+        color: white;
+      }
+
+      .btn-reset {
+        background: var(--warning);
+        color: black;
+      }
+
+      .timer-controls button:hover {
+        opacity: 0.8;
+      }
+
+      /* Cards & Inputs */
+      .card {
+        background: var(--card-bg);
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        margin-bottom: 20px;
+        border: 1px solid var(--border-color);
+      }
+
+      .card h3 {
+        margin-top: 0;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 10px;
+        color: var(--primary);
+        font-weight: 600;
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+
+      .form-group label {
+        font-weight: bold;
+        display: block;
+        margin-bottom: 5px;
+        font-size: 14px;
+        color: var(--text-muted);
+      }
+
+      .form-group input,
+      .form-group select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        box-sizing: border-box;
+        background: var(--input-bg);
+        color: var(--text-main);
+      }
+
+      /* Visible keyboard focus ring on all interactive controls. */
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      [onclick]:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+
+      .form-group input:focus,
+      .form-group select:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      /* Team manager */
+      .team-manager {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+      }
+
+      .team-manager .form-group {
+        flex: 1;
+        min-width: 160px;
+      }
+
+      .btn-mini {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        background: var(--primary);
+        color: #000;
+        transition: 0.2s;
+        white-space: nowrap;
+      }
+
+      .btn-mini:hover {
+        background: var(--primary-hover);
+        color: white;
+      }
+
+      .btn-mini.danger {
+        background: var(--danger);
+        color: white;
+      }
+
+      .btn-mini.danger:hover {
+        background: #b91c1c;
+      }
+
+      /* Hazards */
+      .hazard-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+        text-align: center;
+      }
+
+      .hazard-box {
+        background: rgba(0, 0, 0, 0.2);
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+      }
+
+      /* Space between the label and the +/- controls (subtitles were removed). */
+      .hazard-box strong {
+        display: block;
+        margin-bottom: 12px;
+      }
+
+      .btn-group {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .btn-group button {
+        width: 42px;
+        height: 42px;
+        font-size: 22px;
+        line-height: 1;
+        border: none;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #000;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.1s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        touch-action: manipulation;
+      }
+
+      .btn-group button:hover {
+        background: var(--primary-hover);
+        color: white;
+      }
+
+      /* Quick visual confirmation on tap */
+      .btn-group button:active {
+        transform: scale(0.92);
+        background: var(--primary-hover);
+      }
+
+      .btn-group span {
+        font-size: 26px;
+        font-weight: bold;
+        min-width: 36px;
+      }
+
+      /* Checkpoints */
+      .segment-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1.5fr auto;
+        gap: 10px;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.2);
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border-color);
+      }
+
+      .segment-row select,
+      .segment-row input {
+        padding: 8px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        background: var(--input-bg);
+        color: var(--text-main);
+      }
+
+      .btn-add {
+        background: var(--primary);
+        color: #000;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        width: 100%;
+        margin-top: 10px;
+        transition: 0.2s;
+      }
+
+      .btn-add:hover {
+        background: var(--primary-hover);
+        color: white;
+      }
+
+      /* Save & Log */
+      .action-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 15px;
+      }
+
+      .btn-save {
+        background: var(--success);
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 16px;
+        transition: 0.2s;
+      }
+
+      .btn-save:hover {
+        background: #059669;
+      }
+
+      .btn-clear {
+        background: var(--danger);
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 16px;
+        transition: 0.2s;
+      }
+
+      .btn-clear:hover {
+        background: #b91c1c;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        padding: 12px 10px;
+        border: 1px solid var(--border-color);
+        text-align: center;
+      }
+
+      th {
+        background-color: #020617;
+        color: var(--primary);
+      }
+
+      tr:nth-child(even) {
+        background-color: rgba(255, 255, 255, 0.02);
+      }
+
+      /* Progress summary */
+      .filter-bar {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+
+      .filter-bar .form-group {
+        flex: 1;
+        min-width: 180px;
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin: 15px 0;
+      }
+
+      .stat-box {
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
+      }
+
+      .stat-box .label {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .stat-box .value {
+        font-size: 24px;
+        font-weight: bold;
+        color: var(--primary);
+        margin-top: 4px;
+      }
+
+      .trend-up {
+        color: var(--success);
+      }
+
+      .trend-down {
+        color: var(--danger);
+      }
+
+      .trend-flat {
+        color: var(--text-muted);
+      }
+
+      /* Sticky live score bar — always visible while scrolling during a run. */
+      .live-bar {
+        position: sticky;
+        top: 0;
+        z-index: 500;
+        background: linear-gradient(135deg, #0b1220 0%, #111f3a 55%, #0b1b2e 100%);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 12px;
+        margin-bottom: 20px;
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.7),
+          inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        overflow: hidden;
+      }
+
+      /* Thin glowing accent strip down the left edge. */
+      .live-bar::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: linear-gradient(
+          180deg,
+          var(--success),
+          var(--primary)
+        );
+      }
+
+      /* ---- Total (left side) ---- */
+      .live-bar .live-total {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .live-bar .live-total-icon {
+        font-size: 24px;
+        line-height: 1;
+      }
+
+      .live-bar .live-total-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+      }
+
+      .live-bar .live-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 2px;
+      }
+
+      .live-bar #liveTotal {
+        font-size: 30px;
+        font-weight: 800;
+        font-family: "Segoe UI", Tahoma, sans-serif;
+        color: var(--success);
+        letter-spacing: 1px;
+      }
+
+      /* ---- Breakdown chips (right side) ---- */
+      .live-bar .live-breakdown {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .live-chip {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 13px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border-color);
+        transition: transform 0.12s ease, border-color 0.12s ease;
+      }
+
+      .live-chip:hover {
+        transform: translateY(-1px);
+      }
+
+      .live-chip .chip-icon {
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      .live-chip .chip-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+      }
+
+      .live-chip .chip-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--text-muted);
+      }
+
+      .live-chip b {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--text-main);
+      }
+
+      /* Per-category accent colors. */
+      .live-chip.chip-hazard {
+        border-color: rgba(245, 158, 11, 0.4);
+      }
+      .live-chip.chip-hazard .chip-label,
+      .live-chip.chip-hazard b {
+        color: var(--warning);
+      }
+
+      .live-chip.chip-tile {
+        border-color: rgba(56, 189, 248, 0.4);
+      }
+      .live-chip.chip-tile .chip-label,
+      .live-chip.chip-tile b {
+        color: var(--primary);
+      }
+
+      .live-chip.chip-exit {
+        border-color: rgba(16, 185, 129, 0.4);
+      }
+      .live-chip.chip-exit .chip-label,
+      .live-chip.chip-exit b {
+        color: var(--success);
+      }
+
+      /* First-time onboarding hint */
+      .onboard-hint {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        background: linear-gradient(
+          135deg,
+          rgba(56, 189, 248, 0.08),
+          rgba(16, 185, 129, 0.06)
+        );
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-left: 4px solid var(--primary);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin-bottom: 20px;
+      }
+
+      .onboard-hint .onboard-icon {
+        font-size: 26px;
+        line-height: 1.2;
+      }
+
+      .onboard-hint .onboard-text {
+        flex: 1;
+        color: var(--text-main);
+        font-size: 14px;
+      }
+
+      .onboard-hint .onboard-text strong {
+        color: var(--primary);
+      }
+
+      .onboard-hint ol {
+        margin: 8px 0;
+        padding-left: 20px;
+      }
+
+      .onboard-hint ol li {
+        margin-bottom: 4px;
+      }
+
+      .onboard-hint .onboard-note {
+        display: block;
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .onboard-hint .onboard-close {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        font-size: 16px;
+        cursor: pointer;
+        padding: 2px 6px;
+        border-radius: 4px;
+        line-height: 1;
+        transition: 0.15s;
+      }
+
+      .onboard-hint .onboard-close:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-main);
+      }
+
+      /* "pop" feedback when a counted value changes */
+      @keyframes popScale {
+        0% {
+          transform: scale(1);
+        }
+        40% {
+          transform: scale(1.35);
+          color: var(--success);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .pop {
+        animation: popScale 0.28s ease-out;
+      }
+
+      /* Per-row delete button in the log table */
+      .row-del {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--danger);
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        padding: 4px 9px;
+        line-height: 1;
+        transition: 0.15s;
+      }
+
+      .row-del:hover {
+        background: var(--danger);
+        color: white;
+        border-color: var(--danger);
+      }
+
+      /* Secondary / utility button (New Run, Export CSV) */
+      .btn-outline {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 8px 14px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: 0.15s;
+        white-space: nowrap;
+      }
+
+      .btn-outline:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      .table-toolbar {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      /* Score Board — sits at the end of the page (not sticky). */
+      .score-board {
+        background: #020617;
+        color: var(--success);
+        text-align: center;
+        padding: 20px;
+        border-radius: 8px;
+        font-size: 36px;
+        font-weight: bold;
+        border: 2px solid var(--success);
+        margin-top: 10px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+      }
+
+      .score-breakdown {
+        font-size: 16px;
+        font-weight: normal;
+        margin-top: 5px;
+        color: var(--text-muted);
+      }
+
+      @media (max-width: 600px) {
+        body {
+          padding: 12px;
+        }
+
+        .stat-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        /* Stack header: title on top, timer + controls below */
+        .header-panel {
+          justify-content: center;
+          text-align: center;
+        }
+
+        .header-panel h2 {
+          font-size: 17px;
+          width: 100%;
+        }
+
+        /* Session date / name / round stack on phones */
+        .info-grid {
+          grid-template-columns: 1fr !important;
+        }
+
+        .score-board {
+          font-size: 26px;
+        }
+
+        /* Live bar: center the total and breakdown, keep it compact. */
+        .live-bar {
+          justify-content: center;
+          text-align: center;
+        }
+
+        .live-bar .live-breakdown {
+          justify-content: center;
+          width: 100%;
+        }
+
+        /* Let the three chips share the row evenly on phones. */
+        .live-chip {
+          flex: 1;
+          min-width: 0;
+          justify-content: center;
+        }
+
+        /* Bigger tap targets for counters on touch devices. */
+        .btn-group button {
+          width: 48px;
+          height: 48px;
+          font-size: 24px;
+        }
+
+        .table-toolbar {
+          flex-direction: column;
+        }
+
+        .table-toolbar .btn-outline {
+          width: 100%;
+        }
+
+        /* The 3 hazard counters don't fit side-by-side on a phone —
+               stack them one per row so each gets full width. */
+        .hazard-grid:not(.lop-grid) {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+
+        /* Make each stacked hazard box a tidy single row: label left, controls right. */
+        .hazard-grid:not(.lop-grid) .hazard-box {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 15px;
+        }
+
+        .hazard-grid:not(.lop-grid) .hazard-box strong {
+          margin-bottom: 0;
+        }
+
+        .hazard-box {
+          padding: 12px;
+        }
+
+        .card {
+          padding: 15px;
+        }
+      }
+    
