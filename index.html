@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>RCAP U12 | Rescue Line Tracker</title>
-    <link rel="stylesheet" href="styles.css?v=874e85a" />
+    <link rel="stylesheet" href="styles.css?v=large-signs" />
   </head>
 
   <body>
@@ -181,25 +181,49 @@
           <div class="hazard-box">
             <strong style="color: var(--text-main)">Gaps</strong>
             <div class="btn-group">
-              <button onclick="updateCount('gaps', -1)" aria-label="Decrease gaps">-</button>
+              <button onclick="updateCount('gaps', -1)" aria-label="Decrease gaps">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
               <span id="gaps">0</span>
-              <button onclick="updateCount('gaps', 1)" aria-label="Increase gaps">+</button>
+              <button onclick="updateCount('gaps', 1)" aria-label="Increase gaps">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23 M13 3V23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
             </div>
           </div>
           <div class="hazard-box">
             <strong style="color: var(--text-main)">Intersections</strong>
             <div class="btn-group">
-              <button onclick="updateCount('intersections', -1)" aria-label="Decrease intersections">-</button>
+              <button onclick="updateCount('intersections', -1)" aria-label="Decrease intersections">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
               <span id="intersections">0</span>
-              <button onclick="updateCount('intersections', 1)" aria-label="Increase intersections">+</button>
+              <button onclick="updateCount('intersections', 1)" aria-label="Increase intersections">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23 M13 3V23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
             </div>
           </div>
           <div class="hazard-box">
             <strong style="color: var(--text-main)">Obstacles</strong>
             <div class="btn-group">
-              <button onclick="updateCount('obstacles', -1)" aria-label="Decrease obstacles">-</button>
+              <button onclick="updateCount('obstacles', -1)" aria-label="Decrease obstacles">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
               <span id="obstacles">0</span>
-              <button onclick="updateCount('obstacles', 1)" aria-label="Increase obstacles">+</button>
+              <button onclick="updateCount('obstacles', 1)" aria-label="Increase obstacles">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23 M13 3V23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
             </div>
           </div>
         </div>
@@ -225,9 +249,17 @@
               >Lack of Progress (LoP)</strong
             >
             <div class="btn-group">
-              <button onclick="updateLop(-1)" aria-label="Decrease lack of progress">-</button>
+              <button onclick="updateLop(-1)" aria-label="Decrease lack of progress">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
               <span id="lop">0</span>
-              <button onclick="updateLop(1)" aria-label="Increase lack of progress">+</button>
+              <button onclick="updateLop(1)" aria-label="Increase lack of progress">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26">
+                  <path d="M3 13H23 M13 3V23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </button>
             </div>
           </div>
           <div class="hazard-box">
