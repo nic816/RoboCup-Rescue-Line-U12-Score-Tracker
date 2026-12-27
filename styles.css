@@ -889,3 +889,7 @@
         .live-bar { gap: 8px; padding: 10px; }
         .live-tools button { padding: 0 7px; }
       }
+
+      .session-help { color: var(--text-muted); font-size: 14px; line-height: 1.5; }
+      #rankingSession { display: block; color: var(--primary); margin-bottom: 8px; overflow-wrap: anywhere; }
+      #sessionFilter { width: 100%; text-overflow: ellipsis; }

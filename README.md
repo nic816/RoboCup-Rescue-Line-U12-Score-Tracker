@@ -227,9 +227,17 @@ Your URL is stored **only in that browser** (via `localStorage`) — it is never
 8. In **Team Progress**, filter by a team to see its runs, best score, average, and trend.
 9. Check **Competition Ranking** for the overall standings across rounds (see below).
 
+### Session results
+
+The date and optional session name identify a mock. Leave the name blank for one session per day. Leave Round blank to automatically assign Run 1, Run 2, etc. per team within the session. Enter the same round label manually to record a retry.
+
+View session switches the history, stats, ranking and CSV export together. The team filter narrows stats and CSV while ranking always compares all teams in the selected session. Saving returns the view to the recording session. Older runs without names are grouped by date. Records without a recognizable date appear under Undated.
+
+For compatibility with existing Apps Script deployments, named sessions are stored in the Round cell as a prefixed JSON pair of session name and round. The app separates these fields on import and CSV export. The browser stores its run list in rcapU12Logs. A successful cloud refresh replaces that list with sheet data.
+
 ### How Competition Ranking works 
 
-Use a consistent **Round / Run** label (e.g. "Run 1", "Run 2") when logging, since ranking groups runs by that label. For each round:
+Use a consistent **Round / Run** label (e.g. "Run 1", "Run 2") when logging, since ranking groups runs by that label. Within the selected session, for each round:
 
 1. Each team's **best run** in that round is taken.
 2. That score is normalized against the top score in the round: `normalized = field score / best field score`.
@@ -252,7 +260,7 @@ Teams are ordered by that mean (highest first); ties are broken by best single r
 - Deployment access must be **Anyone**.
 - Make sure you copied the `/exec` URL.
 - The `Runs` and `Teams` tab names and headers must match exactly.
-- Runs are always saved locally first, so nothing is lost even if sync fails.
+- If sync fails, export the affected session before refreshing. A cloud refresh replaces local runs.
 
 ## CORS error in the browser console
 - Usually an incorrect URL, non-public deployment, or an old deployment version. Redeploy and update the URL.

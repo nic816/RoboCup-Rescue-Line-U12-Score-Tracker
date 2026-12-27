@@ -103,10 +103,11 @@
           </div>
           <div class="form-group">
             <label>Round / Run</label>
-            <input type="text" id="roundName" placeholder="e.g., Run 1" />
+            <input type="text" id="roundName" placeholder="Auto-number per team" />
           </div>
         </div>
 
+        <p class="session-help">Use a different name for each mock on the same date. Leave it blank for one daily session. Leave Round blank to number runs automatically for each team. Viewing past results below keeps the recording session unchanged.</p>
         <!-- Team management: add / select / remove teams. No team names are hardcoded. -->
         <div class="team-manager">
           <div class="form-group">
@@ -278,7 +279,7 @@
         <div class="action-grid">
           <button class="btn-save" onclick="saveRun()">💾 Save Run</button>
           <button class="btn-clear" onclick="clearLogs()">
-            🗑️ Clear All Logs
+            🗑️ Clear All Sessions
           </button>
         </div>
         <button
@@ -291,9 +292,13 @@
       </div>
 
       <div class="card">
-        <h3>4. Team Progress</h3>
+        <h3>4. Session Results</h3>
 
         <div class="filter-bar">
+          <div class="form-group">
+            <label for="sessionFilter">View session</label>
+            <select id="sessionFilter" onchange="renderTable()"></select>
+          </div>
           <div class="form-group">
             <label>Filter by Team</label>
             <select id="filterTeam" onchange="renderTable()">
@@ -342,15 +347,16 @@
 
         <div class="table-toolbar">
           <button class="btn-outline" onclick="exportCSV()">
-            ⬇️ Export CSV
+            ⬇️ Export Session CSV
           </button>
         </div>
       </div>
 
       <div class="card">
-        <h3>5. Competition Ranking</h3>
+        <h3>5. Session Ranking</h3>
+        <strong id="rankingSession"></strong>
         <p style="color: var(--text-muted); font-size: 13px; margin-top: 0">
-          Teams ranked by the
+          All teams in this session are ranked by the
           <strong>mean of normalized field scores</strong> (rule 6.1). Each run
           is normalized against the best score in its round, then averaged per
           team. Only the <strong>best run per team within each round</strong> is

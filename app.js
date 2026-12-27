@@ -334,6 +334,12 @@ function removeTeam() {
 // ====================================================================
 window.onload = function () {
   document.getElementById("sessionDate").value = todayISO(); // default to today
+  for (const id of ["sessionDate", "compName"]) {
+    document.getElementById(id).addEventListener("input", () => {
+      document.getElementById("sessionFilter").value = "";
+      renderTable();
+    });
+  }
   loadTeamsLocal();
   loadRunsLocal();
   renderTeamDropdowns();
@@ -371,12 +377,31 @@ function syncFromCloud() {
     });
 }
 
+// Carry the optional name in Round so existing 12-column Apps Scripts can sync it.
+const sessionPrefix = "[U12 session] ";
+function cloudRound(entry) {
+  return entry.session || entry.round.startsWith(sessionPrefix)
+    ? sessionPrefix + JSON.stringify([entry.session, entry.round])
+    : entry.round;
+}
+
 function mapCloudRow(row) {
+  let session = String(row.Session || row.session || "").trim();
+  let round = String(row.Round ?? row.round ?? "");
+  if (round.startsWith(sessionPrefix)) {
+    try {
+      const parts = JSON.parse(round.slice(sessionPrefix.length));
+      if (Array.isArray(parts) && parts.length === 2 && parts.every(s => typeof s === "string")) {
+        [session, round] = parts;
+      }
+    } catch { /* Keep legacy free-text labels. */ }
+  }
   return {
     dateTime: row.Timestamp || row.dateTime || "",
     date: row.Date || row.date || "",
     team: row.Team || row.team || "Unnamed Team",
-    round: row.Round || row.round || "",
+    session,
+    round,
     gaps: row.Gaps || 0,
     intersections: row.Intersections || 0,
     obstacles: row.Obstacles || 0,
@@ -412,7 +437,7 @@ function saveRun() {
   const btn = document.querySelector(".btn-save");
   const originalText = btn.innerText;
 
-  const round = document.getElementById("roundName").value || "";
+  const round = document.getElementById("roundName").value.trim() || nextRound(team);
   const hazards =
     parseInt(document.getElementById("hazardTotal").innerText) || 0;
   const tiles = parseInt(document.getElementById("tileTotal").innerText) || 0;
@@ -433,6 +458,7 @@ function saveRun() {
     dateTime: dateTimeStr,
     date: sessionDate,
     team,
+    session: document.getElementById("compName").value.trim(),
     round,
     gaps: counts.gaps,
     intersections: counts.intersections,
@@ -446,6 +472,7 @@ function saveRun() {
 
   // Always save locally so nothing is ever lost.
   runLogs.push(entry);
+  document.getElementById("sessionFilter").value = "";
   localStorage.setItem("rcapU12Logs", JSON.stringify(runLogs));
   renderTable();
 
@@ -466,7 +493,7 @@ function saveRun() {
   formData.append("action", "saveRun");
   formData.append("Date", entry.date);
   formData.append("Team", entry.team);
-  formData.append("Round", entry.round);
+  formData.append("Round", cloudRound(entry));
   formData.append("Gaps", entry.gaps);
   formData.append("Intersections", entry.intersections);
   formData.append("Obstacles", entry.obstacles);
@@ -532,7 +559,7 @@ function newRun() {
 }
 
 function clearLogs() {
-  if (!confirm("Are you sure? This wipes all saved runs (cloud and local)."))
+  if (!confirm("Are you sure? This wipes ALL sessions (cloud and local)."))
     return;
 
   runLogs = [];
@@ -573,11 +600,73 @@ function deleteRun(index) {
   showToast("Run deleted locally.", "info");
 }
 
+function sessionDay(log) {
+  const date = String(log.date || "");
+  // Sheets may serialize midnight as a UTC timestamp on the previous day.
+  if (/^\d{4}-\d{2}-\d{2}T/.test(date) && Number.isFinite(Date.parse(date))) {
+    return todayISO(new Date(date));
+  }
+  return date || String(log.dateTime || "").match(/^\d{4}-\d{2}-\d{2}/)?.[0] || "Undated";
+}
+
+function sessionKey(log) {
+  return JSON.stringify([sessionDay(log), (log.session || "").trim()]);
+}
+
+function activeSession() {
+  return sessionKey({
+    date: document.getElementById("sessionDate").value || todayISO(),
+    session: document.getElementById("compName").value,
+  });
+}
+
+function nextRound(team) {
+  const key = activeSession();
+  const used = new Set(runLogs.filter(log => log.team === team && sessionKey(log) === key)
+    .map(log => String(log.round || "").trim()));
+  let number = 1;
+  while (used.has("Run " + number)) number++;
+  return "Run " + number;
+}
+
+function sessionLabel(key) {
+  const [date, name] = JSON.parse(key);
+  return name ? date + " / " + name : date;
+}
+
+function refreshSessions() {
+  const select = document.getElementById("sessionFilter");
+  const previous = select.value;
+  const active = activeSession();
+  const counts = new Map([[active, 0]]);
+  for (const log of runLogs) {
+    const key = sessionKey(log);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const keys = [...counts.keys()].filter(k => k !== active).sort().reverse();
+  select.replaceChildren();
+  for (const key of [active, ...keys]) {
+    const count = counts.get(key);
+    const label = (key === active ? "Recording: " : "") + sessionLabel(key);
+    select.add(new Option(label + " (" + count + (count === 1 ? " run)" : " runs)"), key));
+  }
+  select.value = counts.has(previous) ? previous : active;
+  document.getElementById("rankingSession").textContent = sessionLabel(select.value);
+}
+
+function sessionRuns() {
+  const key = document.getElementById("sessionFilter").value;
+  return runLogs.filter(log => sessionKey(log) === key);
+}
+
+function teamRuns(logs, filter) {
+  return filter === "__all__" ? logs : logs.filter(log => log.team === filter);
+}
+
 // Export the currently filtered runs to a CSV file.
 function exportCSV() {
   const filter = document.getElementById("filterTeam").value;
-  const rows =
-    filter === "__all__" ? runLogs : runLogs.filter((l) => l.team === filter);
+  const rows = teamRuns(sessionRuns(), filter);
 
   if (!rows.length) {
     showToast("No runs to export.", "error");
@@ -587,6 +676,7 @@ function exportCSV() {
   const headers = [
     "Date & Time",
     "Date",
+    "Session",
     "Team",
     "Round",
     "Gaps",
@@ -610,7 +700,8 @@ function exportCSV() {
     lines.push(
       [
         l.dateTime,
-        l.date,
+        sessionDay(l),
+        l.session || "",
         l.team,
         l.round,
         l.gaps,
@@ -636,7 +727,8 @@ function exportCSV() {
   const label = filter === "__all__" ? "all-teams" : filter;
   const safeLabel = label.replace(/[^a-z0-9_-]+/gi, "_");
   a.href = url;
-  a.download = `rcap-u12-runs_${safeLabel}_${todayISO()}.csv`;
+  const session = sessionLabel(sessionKey(rows[0])).replace(/[^a-z0-9_-]+/gi, "_");
+  a.download = `rcap-u12-runs_${safeLabel}_${session}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -653,16 +745,18 @@ function renderTable() {
   const tbody = document.getElementById("logBody");
   tbody.innerHTML = "";
 
-  const filtered =
-    filter === "__all__" ? runLogs : runLogs.filter((l) => l.team === filter);
+  refreshSessions();
+  const logs = sessionRuns();
+  const filtered = teamRuns(logs, filter);
+  updateStats(filtered);
+  renderRanking(logs);
 
   if (!filtered.length) {
     const msg = teams.length
       ? "No runs logged yet. Score a run above and tap 💾 Save Run."
       : "No teams yet — add your first team to start logging runs.";
     tbody.innerHTML = `<tr><td colspan="9" style="color: var(--text-muted); padding: 24px;">${msg}</td></tr>`;
-    updateStats(filtered);
-    renderRanking();
+
     return;
   }
 
@@ -687,8 +781,7 @@ function renderTable() {
                 </tr>`;
   });
 
-  updateStats(filtered);
-  renderRanking();
+
 }
 
 // ====================================================================
@@ -699,30 +792,30 @@ function renderTable() {
 //  - A team's ranking metric is the mean of its normalized scores across
 //    the rounds it participated in.
 // ====================================================================
-function renderRanking() {
+function renderRanking(logs) {
   const rankBody = document.getElementById("rankBody");
   rankBody.innerHTML = "";
 
-  if (!runLogs.length) {
+  if (!logs.length) {
     rankBody.innerHTML =
       '<tr><td colspan="5" style="color: var(--text-muted);">No runs logged yet.</td></tr>';
     return;
   }
 
   // Group: round -> team -> best total
-  const rounds = {};
-  runLogs.forEach((log) => {
-    const round = (log.round && String(log.round).trim()) || "Unlabelled";
+  const rounds = Object.create(null);
+  logs.forEach((log) => {
+    const round = String(log.round ?? "").trim() || "Unlabelled";
     const team = log.team || "Unnamed Team";
     const total = Number(log.total) || 0;
-    rounds[round] = rounds[round] || {};
+    rounds[round] = rounds[round] || Object.create(null);
     if (rounds[round][team] == null || total > rounds[round][team]) {
       rounds[round][team] = total;
     }
   });
 
   // Per team: collect normalized scores across rounds
-  const teamStats = {}; // team -> { normSum, roundCount, best }
+  const teamStats = Object.create(null); // team -> { normSum, roundCount, best }
   Object.keys(rounds).forEach((round) => {
     const teamScores = rounds[round];
     const best = Math.max(...Object.values(teamScores));
@@ -783,7 +876,7 @@ function updateStats(logs) {
 
   const totals = logs.map((l) => Number(l.total) || 0);
   const best = Math.max(...totals);
-  const avg = Math.round(totals.reduce((a, b) => a + b, 0) / totals.length);
+  const avg = Number((totals.reduce((a, b) => a + b, 0) / totals.length).toFixed(2));
 
   runsEl.innerText = logs.length;
   bestEl.innerText = best;
@@ -823,8 +916,7 @@ function showToast(message, type) {
 }
 
 // Local date as YYYY-MM-DD (avoids UTC off-by-one from toISOString()).
-function todayISO() {
-  const d = new Date();
+function todayISO(d = new Date()) {
   const off = d.getTimezoneOffset();
   return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
 }
