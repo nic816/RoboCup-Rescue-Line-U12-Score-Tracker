@@ -18,6 +18,11 @@
             <span id="liveTotal">0</span>
           </div>
         </div>
+        <div class="live-tools">
+          <b id="liveClock" role="timer" aria-label="Time remaining">05:00</b>
+          <button id="undoScore" disabled onclick="moveScore(-1)">Undo</button>
+          <button id="redoScore" disabled onclick="moveScore(1)">Redo</button>
+        </div>
         <div class="live-breakdown">
           <div class="live-chip chip-hazard">
             <span class="chip-icon">⚠️</span>

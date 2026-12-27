@@ -844,4 +844,48 @@
           padding: 15px;
         }
       }
-    
+
+      .live-tools {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      #liveClock {
+        font-size: 21px;
+        font-variant-numeric: tabular-nums;
+        margin-right: 4px;
+      }
+
+      #liveClock[data-level="warning"] { color: var(--warning); }
+      #liveClock[data-level="urgent"] { color: #fca5a5; }
+
+      .live-tools button {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        color: var(--primary);
+        font-weight: 600;
+        min-height: 40px;
+        padding: 0 10px;
+        cursor: pointer;
+      }
+
+      .live-tools button:disabled, .timer-controls button:disabled {
+        opacity: .5;
+        cursor: default;
+      }
+
+      .segment-row small { display: block; color: var(--primary); }
+      .segment-row input:invalid { border-color: var(--danger); }
+      .segment-row > * { min-width: 0; }
+
+      @media (max-width: 640px) {
+        .segment-row { grid-template-columns: 1fr 2fr auto; }
+        .segment-row strong { grid-column: 1 / -1; }
+        .segment-row small { float: right; }
+        .segment-row input, .segment-row select { width: 100%; box-sizing: border-box; }
+        .live-bar .live-total-icon { display: none; }
+        .live-bar { gap: 8px; padding: 10px; }
+        .live-tools button { padding: 0 7px; }
+      }

@@ -11,7 +11,7 @@ A lightweight scoring dashboard for **RCAP Rescue Line Entry, U12** training run
 - **Multi-Team Tracking** — Manage any number of teams right in the UI. Pick the active team from a dropdown before saving each run. No team names are hardcoded, so any trainer can use it.
 - **Team Progress View** — Filter the log by team and see runs logged, best score, average, and the trend between the two most recent runs at a glance.
 - **Competition Ranking** — Ranks teams by the mean of normalized field scores (rule 6.1), so you can see standings across rounds the way a real competition would.
-- **Live Scoring Dashboard** — 5-minute countdown timer.
+- **Live Scoring Dashboard** — The sticky bar shows the five-minute countdown and lets you undo or redo up to 100 scoring changes. Saving or starting a new run clears this history and resets the clock.
 - **Hazard Counters** — Gaps (10 pts), Intersections (10 pts), Obstacles (20 pts).
 - **Checkpoint Segments** — Dynamic list with tile counts and attempt multipliers.
 - **Exit Bonus** — Lack-of-Progress counter and a "reached goal" toggle, computing the official exit bonus automatically.
@@ -39,7 +39,7 @@ A lightweight scoring dashboard for **RCAP Rescue Line Entry, U12** training run
 
 # 🚀 Getting Started
 
-This is a single-file web application.
+Keep index.html, styles.css and app.js together in the same folder.
 
 - **Local-only mode (no setup):** Just open `index.html` in a browser. Teams and runs are saved in that browser's local storage. Great for a single laptop at the training table.
 - **Cloud mode (recommended for multiple devices):** Link it to your own Google Sheet so data is shared and backed up. See below.
@@ -48,7 +48,7 @@ This is a single-file web application.
 
 ## Step 1: Download the Tracker
 
-1. Download the `index.html` file from this repository.
+1. Download and extract the repository.
 2. Open the file in any web browser to use the tracker locally.
 3. To enable permanent cloud saving across devices, continue to Step 2.
 
@@ -208,7 +208,7 @@ Your URL is stored **only in that browser** (via `localStorage`) — it is never
 
 > If you never paste a URL, the tracker still works fully — it just saves to the local browser instead of the cloud.
 
-> **Advanced (optional):** developers hosting their own private copy can hardcode a URL in the `DEFAULT_SCRIPT_URL` constant near the top of the `<script>` in `index.html`. Leave it empty for open-source builds.
+> **Advanced (optional):** developers hosting their own private copy can hardcode a URL in the `DEFAULT_SCRIPT_URL` constant near the top of `app.js`. Leave it empty for open-source builds.
 
 ---
 
@@ -221,7 +221,7 @@ Your URL is stored **only in that browser** (via `localStorage`) — it is never
 2. **Set the Session Date** (defaults to today — change it if you're logging a past training week), then **select the active team** and enter the session name / round.
 3. Start the timer when a run begins.
 4. Record hazards (gaps, intersections, obstacles) as they occur.
-5. Add checkpoint segments and tile counts, and pick the attempt multiplier.
+5. Enter whole, nonnegative tile counts and select the attempt for each segment. Each segment shows its points immediately.
 6. Increment the **Lack of Progress** counter each time a LoP occurs, and toggle **"Reached goal & stopped 5s"** if the robot finishes — the exit bonus is computed automatically.
 7. **Save the run.** It's stored against the selected team.
 8. In **Team Progress**, filter by a team to see its runs, best score, average, and trend.

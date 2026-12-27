@@ -103,20 +103,19 @@ function updateCount(type, change) {
 }
 
 function addSegment() {
-  segmentCount++;
+  appendSegment("", "5");
+  calculateScore();
+}
+
+function appendSegment(tiles, attempt) {
   const container = document.getElementById("segmentsContainer");
   const row = document.createElement("div");
   row.className = "segment-row";
-  row.id = `segment-${segmentCount}`;
-
-  let segmentName =
-    segmentCount === 1
-      ? "Start to CP 1"
-      : `CP ${segmentCount - 1} to CP ${segmentCount}`;
+  row.id = "segment-" + ++segmentCount;
 
   row.innerHTML = `
-            <strong style="color: var(--text-main);">${segmentName}</strong>
-            <input type="number" min="0" placeholder="Tiles" class="seg-tiles" onchange="calculateScore()">
+            <strong style="color: var(--text-main);"><span></span><small></small></strong>
+            <input type="number" min="0" placeholder="Tiles" class="seg-tiles" inputmode="numeric" oninput="calculateScore()">
             <select class="seg-attempt" onchange="calculateScore()">
                 <option value="5">1st Attempt (x5)</option>
                 <option value="3">2nd Attempt (x3)</option>
@@ -125,8 +124,9 @@ function addSegment() {
             </select>
             <button onclick="removeSegment('${row.id}')" style="background:var(--danger);color:white;border:none;padding:8px;border-radius:4px;cursor:pointer;font-weight:bold;">X</button>
         `;
+  row.querySelector(".seg-tiles").value = tiles;
+  row.querySelector(".seg-attempt").value = attempt;
   container.appendChild(row);
-  calculateScore();
 }
 
 function removeSegment(id) {
@@ -152,16 +152,59 @@ function computeExitBonus() {
   return Math.max(0, 60 - 5 * lop);
 }
 
+// History belongs to the current run. Clock and team selection stay independent.
+const historySteps = [];
+let stepIndex = -1;
+
+function updateHistoryButtons() {
+  document.getElementById("undoScore").disabled = stepIndex <= 0;
+  document.getElementById("redoScore").disabled = stepIndex >= historySteps.length - 1;
+}
+
+function moveScore(direction) {
+  const next = stepIndex + direction;
+  if (!historySteps[next]) return;
+  stepIndex = next;
+  const state = JSON.parse(historySteps[next]);
+  counts = state.counts;
+  lop = state.lop;
+  for (const key of Object.keys(counts)) document.getElementById(key).innerText = counts[key];
+  document.getElementById("lop").innerText = lop;
+  document.getElementById("goalReachedCheck").checked = state.goal;
+  document.getElementById("segmentsContainer").replaceChildren();
+  segmentCount = 0;
+  state.segments.forEach(([tiles, attempt]) => appendSegment(tiles, attempt));
+  calculateScore();
+}
+
 function calculateScore() {
   let hazardPoints =
     counts.gaps * 10 + counts.intersections * 10 + counts.obstacles * 20;
 
   let tilePoints = 0;
-  document.querySelectorAll(".segment-row").forEach((row) => {
-    let tiles = parseInt(row.querySelector(".seg-tiles").value) || 0;
-    let multiplier = parseInt(row.querySelector(".seg-attempt").value) || 0;
-    tilePoints += tiles * multiplier;
+  const segments = [];
+  document.querySelectorAll(".segment-row").forEach((row, i) => {
+    const input = row.querySelector(".seg-tiles");
+    const attempt = row.querySelector(".seg-attempt");
+    const title = (i ? "CP " + i : "Start") + " to CP " + (i + 1);
+    row.querySelector("span").textContent = title;
+    input.setAttribute("aria-label", title + " tiles");
+    attempt.setAttribute("aria-label", title + " attempt");
+    row.querySelector("button").setAttribute("aria-label", "Remove " + title);
+    const points = input.validity.valid ? Number(input.value) * Number(attempt.value) : 0;
+    row.querySelector("small").textContent = input.validity.valid ? points + " pts" : "Use whole tiles (0 or more)";
+    tilePoints += points;
+    segments.push([input.value, attempt.value]);
   });
+
+  const goal = document.getElementById("goalReachedCheck").checked;
+  const snapshot = JSON.stringify({ counts, lop, goal, segments });
+  if (snapshot !== historySteps[stepIndex]) {
+    historySteps.splice(stepIndex + 1, Infinity, snapshot);
+    if (historySteps.length > 101) historySteps.shift();
+    stepIndex = historySteps.length - 1;
+  }
+  updateHistoryButtons();
 
   let exitBonus = computeExitBonus();
 
@@ -295,6 +338,7 @@ window.onload = function () {
   loadRunsLocal();
   renderTeamDropdowns();
   renderTable();
+  updateTimerDisplay();
   addSegment(); // start with one segment
   refreshSettingsUI();
   syncFromCloud();
@@ -353,6 +397,12 @@ function loadRunsLocal() {
 }
 
 function saveRun() {
+  const invalid = document.querySelector(".seg-tiles:invalid");
+  if (invalid) {
+    invalid.reportValidity();
+    return;
+  }
+  calculateScore();
   const team = document.getElementById("teamSelect").value;
   if (!team) {
     showToast("⚠️ Add and select a team before saving a run.", "error");
@@ -442,6 +492,9 @@ function saveRun() {
 // Reset only the per-run scoring inputs (hazards, checkpoints, LoP, goal).
 // Keeps team, session date, name and round for the next run.
 function resetRunInputs() {
+  resetTimer();
+  historySteps.length = 0;
+  stepIndex = -1;
   counts = { gaps: 0, intersections: 0, obstacles: 0 };
   lop = 0;
   document.getElementById("gaps").innerText = 0;
@@ -454,17 +507,23 @@ function resetRunInputs() {
   document.getElementById("segmentsContainer").innerHTML = "";
   segmentCount = 0;
   addSegment();
-
-  calculateScore();
 }
 
 // Manual "New Run" button — same as the post-save reset, with a confirm
 // so an in-progress run isn't wiped by accident.
+function hasUnsavedRun() {
+  return remainingMs < 300000 || timerInterval !== null || lop > 0 ||
+    document.getElementById("goalReachedCheck").checked ||
+    Object.values(counts).some(value => value > 0) ||
+    document.querySelectorAll(".segment-row").length !== 1 ||
+    Array.from(document.querySelectorAll(".seg-tiles")).some(el => el.value || !el.validity.valid) ||
+    document.querySelector(".seg-attempt").value !== "5";
+}
+
 function newRun() {
-  const total = parseInt(document.getElementById("totalScore").innerText) || 0;
   if (
-    total > 0 &&
-    !confirm("Clear the current run's counters? (Saved runs are kept.)")
+    hasUnsavedRun() &&
+    !confirm("Reset the timer and clear the current run? (Saved runs are kept.)")
   ) {
     return;
   }
@@ -781,11 +840,13 @@ function escapeHtml(str) {
 // ====================================================================
 //  TIMER
 // ====================================================================
-let timeLeft = 300;
+let remainingMs = 300000;
+let deadline = 0;
 let timerInterval = null;
 
 function updateTimerDisplay() {
   const el = document.getElementById("timerDisplay");
+  const timeLeft = Math.ceil(remainingMs / 1000);
   let minutes = Math.floor(timeLeft / 60);
   let seconds = timeLeft % 60;
   el.innerText =
@@ -794,6 +855,12 @@ function updateTimerDisplay() {
     ":" +
     (seconds < 10 ? "0" : "") +
     seconds;
+
+  const clock = document.getElementById("liveClock");
+  clock.textContent = el.innerText;
+  clock.dataset.level = timeLeft <= 30 ? "urgent" : timeLeft <= 60 ? "warning" : "normal";
+  document.querySelector(".btn-start").disabled = timerInterval !== null || remainingMs === 0;
+  document.querySelector(".btn-stop").disabled = timerInterval === null;
 
   // Color-warn as time runs out: yellow under 1:00, red (pulsing) under 0:30.
   el.classList.remove("warning", "danger");
@@ -804,29 +871,39 @@ function updateTimerDisplay() {
   }
 }
 
-function startTimer() {
-  if (!timerInterval && timeLeft > 0) {
-    timerInterval = setInterval(() => {
-      timeLeft--;
-      updateTimerDisplay();
-      if (timeLeft <= 0) {
-        stopTimer();
-        showToast("⏱️ Time's up! 5-minute game over.", "info");
-      }
-    }, 1000);
+function tickTimer() {
+  if (timerInterval === null) return;
+  remainingMs = Math.max(0, deadline - performance.now());
+  if (!remainingMs) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    showToast("Time's up! 5-minute game over.", "info");
   }
+  updateTimerDisplay();
+}
+
+function startTimer() {
+  if (timerInterval !== null || !remainingMs) return;
+  deadline = performance.now() + remainingMs;
+  timerInterval = setInterval(tickTimer, 200);
+  updateTimerDisplay();
 }
 
 function stopTimer() {
+  tickTimer();
   clearInterval(timerInterval);
   timerInterval = null;
+  updateTimerDisplay();
 }
 
 function resetTimer() {
-  stopTimer();
-  timeLeft = 300;
+  clearInterval(timerInterval);
+  timerInterval = null;
+  remainingMs = 300000;
   updateTimerDisplay();
 }
+
+document.addEventListener("visibilitychange", tickTimer);
 
 // Recalculate total when the goal-reached box is toggled.
 document.addEventListener("DOMContentLoaded", function () {
@@ -838,8 +915,7 @@ document.addEventListener("DOMContentLoaded", function () {
 // Warn before leaving if the current run has an unsaved score, so a coach
 // doesn't lose a run to an accidental tab close or refresh.
 window.addEventListener("beforeunload", function (e) {
-  const total = parseInt(document.getElementById("totalScore").innerText) || 0;
-  if (total > 0) {
+  if (hasUnsavedRun()) {
     e.preventDefault();
     e.returnValue = "";
   }
