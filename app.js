@@ -27,6 +27,7 @@ function toggleSettings() {
   const body = document.getElementById("settingsBody");
   const chev = document.getElementById("settingsChevron");
   const open = body.style.display === "none";
+  document.getElementById("settingsToggle").setAttribute("aria-expanded", String(open));
   body.style.display = open ? "block" : "none";
   chev.textContent = open ? "▾" : "▸";
 }
@@ -122,7 +123,7 @@ function appendSegment(tiles, attempt) {
                 <option value="2">3rd Attempt (x2)</option>
                 <option value="1">4th+ Attempt (x1)</option>
             </select>
-            <button onclick="removeSegment('${row.id}')" style="background:var(--danger);color:white;border:none;padding:8px;border-radius:4px;cursor:pointer;font-weight:bold;">X</button>
+            <button onclick="removeSegment('${row.id}')" class="row-del">X</button>
         `;
   row.querySelector(".seg-tiles").value = tiles;
   row.querySelector(".seg-attempt").value = attempt;
@@ -760,6 +761,7 @@ function renderTable() {
     return;
   }
 
+  const headers = Array.from(document.querySelectorAll("#logTable th"));
   [...filtered].reverse().forEach((log) => {
     // Index into the real runLogs array so delete targets the right row
     // regardless of the current team filter.
@@ -768,8 +770,8 @@ function renderTable() {
       (Number(log.lop) || 0) > 0
         ? "color: var(--danger);"
         : "color: var(--text-muted);";
-    tbody.innerHTML += `<tr>
-                    <td style="font-size: 12px; color: var(--text-muted);">${escapeHtml(log.dateTime) || "-"}</td>
+    tbody.insertAdjacentHTML("beforeend", `<tr>
+                    <td style="font-size: 14px; color: var(--text-muted);">${escapeHtml(log.dateTime) || "-"}</td>
                     <td style="font-weight:bold;">${escapeHtml(log.team)}</td>
                     <td>${escapeHtml(log.round) || "-"}</td>
                     <td>${log.hazards}</td>
@@ -778,7 +780,10 @@ function renderTable() {
                     <td>${Number(log.exitBonus) || 0}</td>
                     <td style="font-weight:bold; color: var(--success); font-size: 16px;">${log.total}</td>
                     <td><button class="row-del" title="Delete this run" onclick="deleteRun(${realIndex})">✕</button></td>
-                </tr>`;
+                </tr>`);
+    Array.from(tbody.lastElementChild.cells).forEach((cell, i) => {
+      cell.dataset.label = headers[i].textContent;
+    });
   });
 
 
@@ -951,6 +956,8 @@ function updateTimerDisplay() {
   const clock = document.getElementById("liveClock");
   clock.textContent = el.innerText;
   clock.dataset.level = timeLeft <= 30 ? "urgent" : timeLeft <= 60 ? "warning" : "normal";
+  document.querySelector(".btn-start").textContent =
+    timerInterval === null && remainingMs > 0 && remainingMs < 300000 ? "Resume" : "Start";
   document.querySelector(".btn-start").disabled = timerInterval !== null || remainingMs === 0;
   document.querySelector(".btn-stop").disabled = timerInterval === null;
 

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RCJ Entry U12 Score Counter</title>
+    <title>RCAP U12 | Rescue Line Tracker</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
 
@@ -56,7 +56,7 @@
           <strong>Welcome — let's get you set up in 3 steps:</strong>
           <ol>
             <li>Add your first team in the <b>Add a New Team</b> box below.</li>
-            <li>Pick the active team, set the date, and name the round.</li>
+            <li>Pick the team and date. Runs are numbered automatically.</li>
             <li>
               Score the run with the counters, then hit <b>💾 Save Run</b>.
             </li>
@@ -76,12 +76,12 @@
       </div>
 
       <div class="header-panel">
-        <h2>RCAP U12 TRAINER DASHBOARD</h2>
-        <div style="display: flex; align-items: center; gap: 15px">
+        <h2>RCAP U12 Rescue Line</h2>
+        <div class="timer-panel">
           <div class="timer-display" id="timerDisplay">05:00</div>
           <div class="timer-controls">
             <button class="btn-start" onclick="startTimer()">Start</button>
-            <button class="btn-stop" onclick="stopTimer()">Stop</button>
+            <button class="btn-stop" onclick="stopTimer()">Pause</button>
             <button class="btn-reset" onclick="resetTimer()">Reset</button>
           </div>
         </div>
@@ -90,11 +90,11 @@
       <div class="card" style="border-radius: 0 0 8px 8px; margin-top: 0">
         <div class="info-grid" style="grid-template-columns: 1fr 1fr 1fr">
           <div class="form-group">
-            <label>Session Date</label>
+            <label for="sessionDate">Session Date</label>
             <input type="date" id="sessionDate" />
           </div>
           <div class="form-group">
-            <label>Competition / Session Name</label>
+            <label for="compName">Session name (optional)</label>
             <input
               type="text"
               id="compName"
@@ -102,22 +102,22 @@
             />
           </div>
           <div class="form-group">
-            <label>Round / Run</label>
-            <input type="text" id="roundName" placeholder="Auto-number per team" />
+            <label for="roundName">Round / Run</label>
+            <input type="text" id="roundName" placeholder="Auto per team" />
           </div>
         </div>
 
-        <p class="session-help">Use a different name for each mock on the same date. Leave it blank for one daily session. Leave Round blank to number runs automatically for each team. Viewing past results below keeps the recording session unchanged.</p>
+        <p class="session-help">One session per day by default. Name each mock to separate sessions on the same date.</p>
         <!-- Team management: add / select / remove teams. No team names are hardcoded. -->
         <div class="team-manager">
           <div class="form-group">
-            <label>Active Team</label>
+            <label for="teamSelect">Active Team</label>
             <select id="teamSelect">
               <option value="">— No teams yet —</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Add a New Team</label>
+            <label for="newTeamInput">Add a New Team</label>
             <input
               type="text"
               id="newTeamInput"
@@ -140,20 +140,13 @@
             padding-top: 12px;
           "
         >
-          <div
-            style="
-              display: flex;
-              align-items: center;
-              justify-content: space-between;
-              cursor: pointer;
-            "
-            onclick="toggleSettings()"
+          <button id="settingsToggle" aria-expanded="false" aria-controls="settingsBody" onclick="toggleSettings()"
           >
             <strong style="color: var(--text-muted); font-size: 14px">
               ☁️ Cloud Sync Settings — <span id="cloudStatus">Local only</span>
             </strong>
             <span id="settingsChevron" style="color: var(--text-muted)">▸</span>
-          </div>
+          </button>
           <div id="settingsBody" style="display: none; margin-top: 12px">
             <p
               style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px"
@@ -164,7 +157,7 @@
             </p>
             <div class="team-manager" style="margin-top: 0">
               <div class="form-group">
-                <label>Google Apps Script URL</label>
+                <label for="scriptUrlInput">Google Apps Script URL</label>
                 <input
                   type="text"
                   id="scriptUrlInput"
@@ -188,25 +181,25 @@
           <div class="hazard-box">
             <strong style="color: var(--text-main)">Gaps</strong>
             <div class="btn-group">
-              <button onclick="updateCount('gaps', -1)">-</button>
+              <button onclick="updateCount('gaps', -1)" aria-label="Decrease gaps">-</button>
               <span id="gaps">0</span>
-              <button onclick="updateCount('gaps', 1)">+</button>
+              <button onclick="updateCount('gaps', 1)" aria-label="Increase gaps">+</button>
             </div>
           </div>
           <div class="hazard-box">
             <strong style="color: var(--text-main)">Intersections</strong>
             <div class="btn-group">
-              <button onclick="updateCount('intersections', -1)">-</button>
+              <button onclick="updateCount('intersections', -1)" aria-label="Decrease intersections">-</button>
               <span id="intersections">0</span>
-              <button onclick="updateCount('intersections', 1)">+</button>
+              <button onclick="updateCount('intersections', 1)" aria-label="Increase intersections">+</button>
             </div>
           </div>
           <div class="hazard-box">
             <strong style="color: var(--text-main)">Obstacles</strong>
             <div class="btn-group">
-              <button onclick="updateCount('obstacles', -1)">-</button>
+              <button onclick="updateCount('obstacles', -1)" aria-label="Decrease obstacles">-</button>
               <span id="obstacles">0</span>
-              <button onclick="updateCount('obstacles', 1)">+</button>
+              <button onclick="updateCount('obstacles', 1)" aria-label="Increase obstacles">+</button>
             </div>
           </div>
         </div>
@@ -232,9 +225,9 @@
               >Lack of Progress (LoP)</strong
             >
             <div class="btn-group">
-              <button onclick="updateLop(-1)">-</button>
+              <button onclick="updateLop(-1)" aria-label="Decrease lack of progress">-</button>
               <span id="lop">0</span>
-              <button onclick="updateLop(1)">+</button>
+              <button onclick="updateLop(1)" aria-label="Increase lack of progress">+</button>
             </div>
           </div>
           <div class="hazard-box">
@@ -278,21 +271,13 @@
 
         <div class="action-grid">
           <button class="btn-save" onclick="saveRun()">💾 Save Run</button>
-          <button class="btn-clear" onclick="clearLogs()">
-            🗑️ Clear All Sessions
-          </button>
+          <button class="btn-outline" onclick="newRun()">New Run</button>
         </div>
-        <button
-          class="btn-outline"
-          style="width: 100%; margin-top: 10px"
-          onclick="newRun()"
-        >
-          ↺ New Run (clear current counters)
-        </button>
       </div>
 
       <div class="card">
         <h3>4. Session Results</h3>
+        <p class="session-help">Viewing another session keeps your recording session unchanged.</p>
 
         <div class="filter-bar">
           <div class="form-group">
@@ -300,7 +285,7 @@
             <select id="sessionFilter" onchange="renderTable()"></select>
           </div>
           <div class="form-group">
-            <label>Filter by Team</label>
+            <label for="filterTeam">Filter by Team</label>
             <select id="filterTeam" onchange="renderTable()">
               <option value="__all__">All Teams</option>
             </select>
@@ -350,18 +335,17 @@
             ⬇️ Export Session CSV
           </button>
         </div>
+        <details class="manage-history">
+          <summary>Manage saved results</summary>
+          <p>This deletes every session for every team, including synced results.</p>
+          <button class="btn-clear" onclick="clearLogs()">Clear All Sessions</button>
+        </details>
       </div>
 
       <div class="card">
         <h3>5. Session Ranking</h3>
         <strong id="rankingSession"></strong>
-        <p style="color: var(--text-muted); font-size: 13px; margin-top: 0">
-          All teams in this session are ranked by the
-          <strong>mean of normalized field scores</strong> (rule 6.1). Each run
-          is normalized against the best score in its round, then averaged per
-          team. Only the <strong>best run per team within each round</strong> is
-          counted.
-        </p>
+        <p class="session-help">All teams in this session are ranked by their mean normalized score. Each team's best score per round is divided by the round leader's score, then averaged across rounds played.</p>
         <div style="overflow-x: auto">
           <table id="rankTable">
             <thead>
@@ -370,7 +354,7 @@
                 <th>Team</th>
                 <th>Rounds</th>
                 <th>Best Run</th>
-                <th>Mean Normalized</th>
+                <th aria-label="Mean normalized score">Mean</th>
               </tr>
             </thead>
             <tbody id="rankBody"></tbody>
@@ -389,7 +373,7 @@
     </div>
 
     <!-- Non-blocking notification toast -->
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status"></div>
 
     <script src="app.js"></script>
   </body>
